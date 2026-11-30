@@ -204,7 +204,17 @@ function showComparison(value){ $('comparison').textContent=!value?'此次结果
 function showHistoryFilters(){ $('history-query').value=historyFilters.query; $('history-kind').value=historyFilters.kind||''; $('history-exit').value=historyFilters.exitCode===undefined?'':String(historyFilters.exitCode); }
 async function loadHistory(newest=false, filters=historyFilters, offset=newest?0:historyOffset){
  if(historyLoading){if(newest)historyRefreshQueued=true;return;}historyLoading=true;renderLocks();
- try{ const data=await api('history',{offset,...filters}); historyTotal=data.total;historyOffset=offset;historyFilters=filters;showHistoryFilters();
+ try{
+ const data=await api('history',{offset,...filters});
+ // Validate the whole response before replacing rows or advancing the pagination controls.
+ if(!data || data.offset!==offset || !Number.isSafeInteger(data.total) || data.total<0 ||
+    !Array.isArray(data.items) || data.items.length!==Math.min(12,Math.max(0,data.total-offset)) ||
+    !data.items.every(item=>item && typeof item.id==='string' && typeof item.label==='string' &&
+      typeof item.createdAt==='string' && ['verify','plan','apply-intent','apply'].includes(item.kind)) ||
+    !Number.isSafeInteger(data.capacity?.files) || !Number.isSafeInteger(data.capacity?.maxFiles)){
+   throw new Error('历史分页响应不完整。');
+ }
+ historyTotal=data.total;historyOffset=offset;historyFilters=filters;showHistoryFilters();
  // At most 12 metadata rows; unchanged refreshes keep existing elements and listeners.
  const signature=JSON.stringify(data.items); if(signature!==renderedHistory){ $('history-list').replaceChildren();
  for(const item of data.items){const row=document.createElement('p'), label=document.createElement('span'), button=document.createElement('button');

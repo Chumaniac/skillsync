@@ -37,7 +37,7 @@ async function page(failure?: "network" | "invalid-json" | "expired-session", de
     inputs.push({action, input});
     if (rejected.has(action)) return {ok: false, status: 400, json: async () => ({error: rejected.get(action)})};
     const firstHistory = action === "history" && historyCalls++ === 0;
-    const savedHistory = {total: entries.length, items: entries.slice(input.offset, input.offset + 12), capacity: {files: entries.length * 2, maxFiles: 120}};
+    const savedHistory = {offset:input.offset,total: entries.length, items: entries.slice(input.offset, input.offset + 12), capacity: {files: entries.length * 2, maxFiles: 120}};
     if (action === "select" && failure === "network") throw new TypeError("Failed to fetch");
     return {ok: failure !== "expired-session" || action !== "select", status: failure === "expired-session" && action === "select" ? 403 : 200, json: async () => {
       const data = await (async()=>{
@@ -270,6 +270,20 @@ describe("workbench interactions", () => {
     await ui.click("verify");
     expect(ui.offsets.at(-1)).toBe(0);
     expect(ui.get("history-list").children[0].children[0].textContent).toContain("new record");
+  });
+  it.each(['offset','oversized','row'] as const)('keeps the last usable history page on a malformed %s response', async reason => {
+    const ui=await page();
+    const first=ui.get('history-list').children[0];
+    const row={id:'test',kind:'verify',label:'wrong page',createdAt:'2026-01-01T00:00:00Z'};
+    ui.respond('history',{offset:reason==='offset'?0:12,total:26,items:Array.from({length:reason==='oversized'?13:12},(_,i)=>reason==='row'&&i===4?null:row),capacity:{files:28,maxFiles:120}});
+    await ui.click('history-next');
+    expect(ui.get('history-list').children[0]).toBe(first);
+    expect(ui.get('history-info').textContent).toContain('保留');
+    expect(ui.get('history-prev').disabled).toBe(true);
+    ui.respond('history',{offset:12,total:13,items:[row],capacity:{files:26,maxFiles:120}});
+    await ui.click('history-next');
+    expect(ui.get('history-list').children[0].children[0].textContent).toContain('wrong page');
+    expect(ui.get('history-next').disabled).toBe(true);
   });
   it("refreshes history from its newest records", async () => {
     const ui = await page(); await ui.click("history-next"); await ui.click("history-refresh");
