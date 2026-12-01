@@ -22,6 +22,7 @@ import { compareArtifactReports, parseArtifactReport } from "../domain/artifact-
 import {previewAcceptancePlan,inspectAcceptancePackage,batchSummary} from "../cli/commands/batch.js";
 import {renderBatchHtml} from "../reporters/batch-html.js";
 import {BatchAcceptanceError} from "../domain/batch-report.js";
+import {scanInventory} from "../domain/inventory.js";
 import {InstalledSkills} from "./installed-skills.js";
 import {RepairRecovery} from "./repair-recovery.js";
 
@@ -30,7 +31,7 @@ const inside = (root: string, target: string) => { const r = relative(root, targ
 const describePlan = (value:ActionPlan) => [...value.changes.map(c => `${c.path} · ${c.safety} · ${c.modeBefore?.toString(8) ?? "内容"} → ${c.modeAfter?.toString(8) ?? "内容"}`), ...value.manualSteps.map(s => `人工处理：${s.title}\n${s.steps.join("\n")}`)].join("\n\n") || "没有可自动应用的变更。";
 const preview = (text:string) => `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'"><pre>${text.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]!))}</pre>`;
 
-const operationKinds = {"/api/installed/scan":"installed_scan","/api/installed/preview":"installed_preview","/api/installed/apply":"installed_apply","/api/repair/list":"repair_list","/api/repair/check":"repair_check","/api/repair/restore":"repair_restore","/api/repair/verify":"repair_verify","/api/choose":"choose","/api/select":"select","/api/verify":"verify","/api/plan":"plan","/api/apply":"apply","/api/batch/preview":"batch_preview","/api/batch/run":"batch_run","/api/batch/open":"batch_open","/api/history/open":"history_open","/api/history/export":"history_export"} as const;
+const operationKinds = {"/api/installed/scan":"installed_scan","/api/installed/preview":"installed_preview","/api/installed/apply":"installed_apply","/api/installed/backup":"installed_backup","/api/repair/list":"repair_list","/api/repair/check":"repair_check","/api/repair/restore":"repair_restore","/api/repair/verify":"repair_verify","/api/choose":"choose","/api/select":"select","/api/verify":"verify","/api/plan":"plan","/api/apply":"apply","/api/batch/preview":"batch_preview","/api/batch/run":"batch_run","/api/batch/open":"batch_open","/api/history/open":"history_open","/api/history/export":"history_export"} as const;
 type OperationKind = typeof operationKinds[keyof typeof operationKinds];
 type OperationOutcome = "completed"|"failed"|"cancelled"|"unconfirmed";
 type ActiveOperation = {id:string;kind:OperationKind;phase:"preparing"|"running"|"finalizing";startedAt:number;submitted:boolean;historyId?:string;outcome?:OperationOutcome};
@@ -58,6 +59,7 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
     last:lastOperation??null});
   let comparingHistory=false,readingRecovery=false;
   let selection: Selection | undefined;
+  let installedRestore: {token:string; expected:string} | undefined;
   let actionable: string[] = [];
   let plan: { id: string; path: string; value: ActionPlan; snapshot: string; historyId:string } | undefined;
   let baseline: {id:string; report:VerificationReport|ArtifactReport; digest:string} | undefined;
@@ -190,6 +192,13 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
           applying = true;
           return respond(200, await installed.apply(input.id, input.confirm, () => { owned.phase = "running"; owned.submitted = true; }));
         }
+        if (req.url === "/api/installed/backup") {
+          const record = installed.backup(input.id);
+          const checked = await recovery.check(record.backup, record.scope);
+          selection = record.scope; plan = undefined; baseline = undefined; latestId = undefined; actionable = [];
+          installedRestore = {token:checked.token,expected:record.expected};
+          return respond(200,{...checked,backupId:record.backup,path:record.scope.path});
+        }
         if (req.url === "/api/choose") {
           if (process.platform !== "darwin") throw new Error("请在路径框中输入目录或合同的完整路径。");
           const script = input.file === true ? 'POSIX path of (choose file with prompt "选择核验清单、计划或复核包")' : 'POSIX path of (choose folder with prompt "选择核验目录")';
@@ -267,7 +276,13 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
           if(req.url==='/api/repair/restore'){
             if(input.confirm!==true)throw new WorkbenchStateError('请确认只创建新副本，保留当前目录。');
             plan=undefined;actionable=[];owned.submitted=true;owned.phase='running';
-            const value=await recovery.restore(input.token,selected,owned.id,()=>cancelled||closing,()=>{owned.phase='finalizing';});owned.phase='finalizing';return respond(200,value);
+            const check = installedRestore?.token === input.token ? installedRestore : undefined;
+            if (check) installedRestore = undefined;
+            const value=await recovery.restore(input.token,selected,owned.id,()=>cancelled||closing,()=>{owned.phase='finalizing';});
+            owned.phase='finalizing';
+            if (!check) return respond(200,value);
+            const restored = await scanInventory([{name:"restored-copy",path:value.path,scope:"explicit"}]).catch(()=>null);
+            return respond(200,{...value, originalFingerprintConfirmed:restored?.skills.length===1 && restored.skills[0]?.digest===check.expected});
           }
           if(req.url==='/api/repair/verify'){
             const copy=await recovery.copy(input.id,selected),before=await scanStagedWorkspace(copy.path);

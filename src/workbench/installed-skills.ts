@@ -8,7 +8,7 @@ import { planDigest, type ActionPlan } from "../domain/action-plan.js";
 import { scanInventory } from "../domain/inventory.js";
 import { applyActionPlan } from "../domain/patch-application.js";
 import type { SkillFile } from "../domain/skill.js";
-import { WorkbenchStateError } from "./history.js";
+import { WorkbenchStateError, type Selection } from "./history.js";
 
 type Copy = { id: string; name: string; profile: string; scope: string; path: string; digest: string };
 const within = (root: string, target: string) => {
@@ -21,6 +21,7 @@ export class InstalledSkills {
   private copies: Copy[] = [];
   private previewed?: { id: string; source: Copy; target: Copy; plan: ActionPlan };
 
+  private lastBackup?: { id: string; backup: string; scope: Selection; expected: string };
   constructor(private readonly stateDir: string, private readonly home = homedir()) {}
 
   async scan(path: unknown) {
@@ -77,15 +78,19 @@ export class InstalledSkills {
       throw new WorkbenchStateError("请选择同名且内容不同的两个副本。");
     }
     const [keep, change] = await Promise.all([this.verified(source), this.verified(target)]);
-    const members = (files: SkillFile[]) => files.filter(file => file.relativePath !== "SKILL.md");
+    const members = (files: SkillFile[]) => new Map(files.filter(file => file.relativePath !== "SKILL.md")
+      .map(file => [file.relativePath, file]));
     const a = members(keep.skill.files), b = members(change.skill.files);
-    const byName = new Map(b.map(file => [file.relativePath, file]));
-    if (a.length !== b.length || a.some(file => {
-      const other = byName.get(file.relativePath);
-      return !other || file.isSymlink || other.isSymlink || file.mode !== other.mode
-        || !file.content.equals(other.content);
-    })) {
-      throw new WorkbenchStateError("附属文件有差异，保留原件。请逐项核对资源后再处理。");
+    const differences = [...new Set([...a.keys(), ...b.keys()])].sort().flatMap(path => {
+      const left = a.get(path), right = b.get(path);
+      if (left?.isSymlink || right?.isSymlink) return [{path,kind:"link"}];
+      if (!left) return [{path,kind:"target_only"}];
+      if (!right) return [{path,kind:"source_only"}];
+      if (left.mode !== right.mode || !left.content.equals(right.content)) return [{path,kind:"changed"}];
+      return [];
+    });
+    if (differences.length) {
+      return {id:null, canApply:false, differences:differences.slice(0,64), totalDifferences:differences.length};
     }
     const original = change.skill.files.find(file => file.relativePath === "SKILL.md");
     const replacement = keep.skill.files.find(file => file.relativePath === "SKILL.md");
@@ -105,7 +110,7 @@ export class InstalledSkills {
     const plan = {...input, generatedAt:new Date().toISOString(), planDigest:planDigest(input)};
     const id = randomUUID();
     this.previewed = {id, source, target, plan};
-    return {id, file:"SKILL.md", before, after, source:source.profile, target:target.profile};
+    return {id, canApply:true, file:"SKILL.md", before, after, source:source.profile, target:target.profile};
   }
 
   async apply(id: unknown, confirm: unknown, beginWrite: () => void) {
@@ -116,16 +121,29 @@ export class InstalledSkills {
     }
     await Promise.all([this.verified(pending.source), this.verified(pending.target)]);
     beginWrite();
-    const receipt = await applyActionPlan(pending.plan, {yes:true, backup:true, backupDirectory:join(this.stateDir,"repair-backups")});
+    const backupRoot = join(this.stateDir,"repair-backups");
+    const receipt = await applyActionPlan(pending.plan, {yes:true, backup:true, backupDirectory:backupRoot});
+    const recoveryId = receipt.backupPath ? randomUUID() : undefined;
+    if (receipt.backupPath && recoveryId && pending.plan.rootIdentity) {
+      this.lastBackup = {id:recoveryId, backup:relative(backupRoot,receipt.backupPath).replaceAll("\\","/"),
+        scope:{path:pending.target.path,identity:pending.plan.rootIdentity,kind:"skill",delivery:false},
+        expected:pending.target.digest};
+    }
     try {
       const updated = await this.scan(project);
       const group = updated.groups.find(item => item.name === pending.source.name);
       const source = group?.copies.find(copy => copy.path === pending.source.path);
       const target = group?.copies.find(copy => copy.path === pending.target.path);
-      return {applied:true, changedPaths:receipt.changedPaths,
+      return {applied:true, recoveryId, changedPaths:receipt.changedPaths,
         rechecked:Boolean(source && target && source.digest === target.digest), ...updated};
     } catch {
-      return {applied:true, changedPaths:receipt.changedPaths, rechecked:false, groups:[]};
+      return {applied:true, recoveryId, changedPaths:receipt.changedPaths, rechecked:false, groups:[]};
     }
   }
+  backup(id: unknown) {
+    const record = this.lastBackup;
+    if (!record || id !== record.id) throw new WorkbenchStateError("本次备份入口已失效，请按原目录查询修复备份。");
+    return record;
+  }
+
 }

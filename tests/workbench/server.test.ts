@@ -411,4 +411,32 @@ it("previews installed conflicts, blocks stale edits and rescans after backed-up
   expect(repaired.data.rechecked).toBe(true);
   expect(await readFile(join(target,"SKILL.md"),"utf8")).toBe(desired);
   expect(await readdir(join(stateDir,"repair-backups"))).toHaveLength(1);
+  const checked=await send("backup",{id:repaired.data.recoveryId});
+  expect(checked.status).toBe(200);
+  const restored=await fetch(app.url+"/api/repair/restore",{method:"POST",
+    headers:{"Content-Type":"application/json","X-SkillSync-Client":token},
+    body:JSON.stringify({token:checked.data.token,confirm:true})});
+  expect(restored.status).toBe(200);
+  const recovered=await restored.json();
+  expect(recovered.originalFingerprintConfirmed).toBe(true);
+  expect(await readFile(join(recovered.path,"SKILL.md"),"utf8")).toBe(original+"Manual edit.\n");
+  expect(await readFile(join(target,"SKILL.md"),"utf8")).toBe(desired);
+
+  await mkdir(join(source,"scripts")); await mkdir(join(target,"scripts"));
+  await writeFile(join(source,"scripts","source.txt"),"source resource");
+  await writeFile(join(target,"scripts","target.txt"),"target resource");
+  await writeFile(join(source,"scripts","changed.txt"),"new");
+  await writeFile(join(target,"scripts","changed.txt"),"old");
+  await symlink("changed.txt",join(target,"scripts","pointer.txt"));
+  const mixed=await send("scan",{path:project});
+  const options=mixed.data.groups[0].copies;
+  const difference=await send("preview",{source:options.find((copy:{scope:string})=>copy.scope==="project").id,
+    target:options.find((copy:{scope:string})=>copy.scope==="user").id});
+  expect(difference.data.canApply).toBe(false);
+  expect(difference.data.differences).toEqual([
+    {path:"scripts/changed.txt",kind:"changed"},{path:"scripts/pointer.txt",kind:"link"},
+    {path:"scripts/source.txt",kind:"source_only"},{path:"scripts/target.txt",kind:"target_only"},
+  ]);
+  expect((await send("apply",{id:difference.data.id,confirm:true})).status).toBe(400);
+
 });
