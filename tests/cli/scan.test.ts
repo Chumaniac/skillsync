@@ -27,3 +27,31 @@ describe("skillsync scan", () => {
     expect(report.skills[0]).toHaveProperty("skillMdPath", "<local-path>");
   });
 });
+
+it("lets CI gate drift with consistent process and report status", async () => {
+  const paths = ["fixtures/provenance/duplicate-a/skills", "fixtures/provenance/duplicate-b/skills"];
+  const scan = (...args: string[]) => runCli(["scan", "--path", ...paths, ...args]);
+  const gated = await scan("--fail-on-drift", "--format", "json");
+  expect(gated.exitCode).toBe(1);
+  expect(JSON.parse(gated.stdout).exitCode).toBe(1);
+  expect((await scan("--fail-on-drift", "--format", "junit")).stdout).toContain('failures="1"');
+  expect((await scan("--format", "json")).exitCode).toBe(0);
+  const same = await runCli(["scan", "--path", paths[0]!, paths[0]!, "--fail-on-drift", "--format", "json"]);
+  expect(same.exitCode).toBe(0);
+  expect(JSON.parse(same.stdout).exitCode).toBe(0);
+});
+
+it("shows the scope, documented priority and drift without exposing local paths", async () => {
+  const { scanInventory } = await import("../../src/domain/inventory");
+  const { renderScan, toScanReport } = await import("../../src/cli/commands/scan");
+  const inventory = await scanInventory([
+    { name: "claude-code:project", path: "fixtures/provenance/duplicate-a/skills", profileId: "claude-code", scope: "project" },
+    { name: "claude-code:user", path: "fixtures/provenance/duplicate-b/skills", profileId: "claude-code", scope: "user" },
+  ]);
+  const summary = renderScan(toScanReport(inventory), "text");
+  expect(summary).toContain("review · different content · runtime selection unverified");
+  expect(summary).toContain("claude-code · project");
+  expect(summary).toContain("claude-code · user");
+  expect(summary).toContain("user before project");
+  expect(summary).not.toContain(process.cwd());
+});

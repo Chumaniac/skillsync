@@ -37,7 +37,7 @@ async function page(failure?: "network" | "invalid-json" | "expired-session", de
     inputs.push({action, input});
     if (rejected.has(action)) return {ok: false, status: 400, json: async () => ({error: rejected.get(action)})};
     const firstHistory = action === "history" && historyCalls++ === 0;
-    const savedHistory = {total: entries.length, items: entries.slice(input.offset, input.offset + 12), capacity: {files: entries.length * 2, maxFiles: 120}};
+    const savedHistory = {offset:input.offset,total: entries.length, items: entries.slice(input.offset, input.offset + 12), capacity: {files: entries.length * 2, maxFiles: 120}};
     if (action === "select" && failure === "network") throw new TypeError("Failed to fetch");
     return {ok: failure !== "expired-session" || action !== "select", status: failure === "expired-session" && action === "select" ? 403 : 200, json: async () => {
       const data = await (async()=>{
@@ -61,12 +61,26 @@ async function page(failure?: "network" | "invalid-json" | "expired-session", de
   };
   const timers=new Map<number,()=>void>(),events=new Map<string,()=>void>();let nextTimer=0;
   class OptionElement extends Element { constructor(text='',value=''){super();this.textContent=text;this.value=value;} }
-  runInNewContext(workbenchScript, {Option:OptionElement,document: {hidden:false,addEventListener:(name:string,fn:()=>void)=>events.set(name,fn),getElementById: get, querySelector: () => get("meta"), querySelectorAll: () => [], createElement: () => new Element()},window:{addEventListener:(name:string,fn:()=>void)=>events.set(name,fn)},crypto:{randomUUID},fetch, URL, Blob, setTimeout:(fn:()=>void)=>{timers.set(++nextTimer,fn);return nextTimer;},clearTimeout:(id:number)=>timers.delete(id), AbortController});
+  const location = { hash: "" };
+  const history = { pushState(_state: unknown, _title: string, hash: string) { location.hash = hash; } };
+  runInNewContext(workbenchScript, {location,history,Option:OptionElement,document: {documentElement:{dataset:{}},hidden:false,addEventListener:(name:string,fn:()=>void)=>events.set(name,fn),getElementById: get, querySelector: () => get("meta"), querySelectorAll: () => [], createElement: () => new Element()},window:{addEventListener:(name:string,fn:()=>void)=>events.set(name,fn)},crypto:{randomUUID},fetch, URL, Blob, setTimeout:(fn:()=>void)=>{timers.set(++nextTimer,fn);return nextTimer;},clearTimeout:(id:number)=>timers.delete(id), AbortController});
   await new Promise(resolve => setImmediate(resolve));
-  return {get, offsets, actions,inputs,timers,events,respond(action:string,value:unknown){responses.set(action,value);}, fail(action: string, message: string) { rejected.set(action, message); }, async finishInitialHistory() { releaseHistory(); await new Promise(resolve => setImmediate(resolve)); }, async click(id: string) { await get(id).onclick?.(); await new Promise(resolve => setImmediate(resolve)); }};
+  return {get, offsets, location, actions,inputs,timers,events,respond(action:string,value:unknown){responses.set(action,value);}, fail(action: string, message: string) { rejected.set(action, message); }, async finishInitialHistory() { releaseHistory(); await new Promise(resolve => setImmediate(resolve)); }, async click(id: string) { await get(id).onclick?.(); await new Promise(resolve => setImmediate(resolve)); }};
 }
 
 describe("workbench interactions", () => {
+  it("restores the selected task from browser history without rerunning verification", async () => {
+    const ui = await page();
+    await ui.click("nav-batch");
+    expect(ui.location.hash).toBe("#batch");
+    await ui.click("nav-history");
+    const prior = [...ui.actions];
+    ui.location.hash = "#batch";
+    ui.events.get("hashchange")?.();
+    expect(ui.get("nav-batch").attributes.get("aria-pressed")).toBe("true");
+    expect(ui.get("task-batch").hidden).toBe(false);
+    expect(ui.actions).toEqual(prior);
+  });
   async function recoveryUi(){
     const ui=await page(),id=randomUUID(),path='/private/synthetic/recovery/workspace';await ui.click('verify');
     ui.respond('repair/list',{items:[{id:'slot-00/'+randomUUID(),state:'unchecked',legacy:false}],plans:[],copies:[{id,createdAt:'2026-11-16T00:00:00Z',state:'recorded'}]});
@@ -256,6 +270,20 @@ describe("workbench interactions", () => {
     await ui.click("verify");
     expect(ui.offsets.at(-1)).toBe(0);
     expect(ui.get("history-list").children[0].children[0].textContent).toContain("new record");
+  });
+  it.each(['offset','oversized','row'] as const)('keeps the last usable history page on a malformed %s response', async reason => {
+    const ui=await page();
+    const first=ui.get('history-list').children[0];
+    const row={id:'test',kind:'verify',label:'wrong page',createdAt:'2026-01-01T00:00:00Z'};
+    ui.respond('history',{offset:reason==='offset'?0:12,total:26,items:Array.from({length:reason==='oversized'?13:12},(_,i)=>reason==='row'&&i===4?null:row),capacity:{files:28,maxFiles:120}});
+    await ui.click('history-next');
+    expect(ui.get('history-list').children[0]).toBe(first);
+    expect(ui.get('history-info').textContent).toContain('保留');
+    expect(ui.get('history-prev').disabled).toBe(true);
+    ui.respond('history',{offset:12,total:13,items:[row],capacity:{files:26,maxFiles:120}});
+    await ui.click('history-next');
+    expect(ui.get('history-list').children[0].children[0].textContent).toContain('wrong page');
+    expect(ui.get('history-next').disabled).toBe(true);
   });
   it("refreshes history from its newest records", async () => {
     const ui = await page(); await ui.click("history-next"); await ui.click("history-refresh");

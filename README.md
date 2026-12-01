@@ -50,3 +50,7 @@ node dist/cli/index.js verify --path fixtures/product/trust-loop/review --target
 修复前的持久备份、并发编辑保全和中断后的核对步骤见[修复与恢复](docs/repair-recovery.md)。工作台会区分完成历史和保留的未完成材料。
 
 修复前文件可在本机核验台检查、恢复到独立副本并只读核验。原目录不被覆盖，旧版备份需关联原计划，结果待查时查询原恢复编号。详见[恢复说明](docs/repair-recovery.md)。GitHub 0.4.1 包与 npm 0.1.0 是不同发行渠道；npm 观察值保持实际记录，不冒充新版已发布。
+
+### 查看同名 Skill 的来源
+
+在项目目录运行 `skillsync scan --installed`，查看 Codex、Claude Code 和 Cursor 的项目及用户安装目录中出现的同名 Skill。摘要会标出所属工具、范围、内容指纹和是否一致。Claude Code 同时检测到项目与用户副本时会标注官方优先级，实际加载结果可在客户端的 `/skills` 中核对。可用 `--fail-on-drift` 在检测到不同内容时返回非零状态。

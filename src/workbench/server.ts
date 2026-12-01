@@ -2,7 +2,7 @@ import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { Stats } from "node:fs";
-import { chmod, lstat, mkdir, realpath } from "node:fs/promises";
+import { chmod, lstat, mkdir, readFile, realpath } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,14 +22,17 @@ import { compareArtifactReports, parseArtifactReport } from "../domain/artifact-
 import {previewAcceptancePlan,inspectAcceptancePackage,batchSummary} from "../cli/commands/batch.js";
 import {renderBatchHtml} from "../reporters/batch-html.js";
 import {BatchAcceptanceError} from "../domain/batch-report.js";
+import {scanInventory} from "../domain/inventory.js";
+import {InstalledSkills} from "./installed-skills.js";
 import {RepairRecovery} from "./repair-recovery.js";
+import { ParallelInspector } from "./parallel-inspector.js";
 
 const identity = (s: {dev: number; ino: number}) => `${s.dev}:${s.ino}`;
 const inside = (root: string, target: string) => { const r = relative(root, target); return !r || (!r.startsWith("..") && !isAbsolute(r)); };
 const describePlan = (value:ActionPlan) => [...value.changes.map(c => `${c.path} · ${c.safety} · ${c.modeBefore?.toString(8) ?? "内容"} → ${c.modeAfter?.toString(8) ?? "内容"}`), ...value.manualSteps.map(s => `人工处理：${s.title}\n${s.steps.join("\n")}`)].join("\n\n") || "没有可自动应用的变更。";
 const preview = (text:string) => `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'"><pre>${text.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]!))}</pre>`;
 
-const operationKinds = {"/api/repair/list":"repair_list","/api/repair/check":"repair_check","/api/repair/restore":"repair_restore","/api/repair/verify":"repair_verify","/api/choose":"choose","/api/select":"select","/api/verify":"verify","/api/plan":"plan","/api/apply":"apply","/api/batch/preview":"batch_preview","/api/batch/run":"batch_run","/api/batch/open":"batch_open","/api/history/open":"history_open","/api/history/export":"history_export"} as const;
+const operationKinds = {"/api/installed/scan":"installed_scan","/api/installed/preview":"installed_preview","/api/installed/apply":"installed_apply","/api/installed/backup":"installed_backup","/api/repair/list":"repair_list","/api/repair/check":"repair_check","/api/repair/restore":"repair_restore","/api/repair/verify":"repair_verify","/api/choose":"choose","/api/select":"select","/api/verify":"verify","/api/plan":"plan","/api/apply":"apply","/api/batch/preview":"batch_preview","/api/batch/run":"batch_run","/api/batch/open":"batch_open","/api/history/open":"history_open","/api/history/export":"history_export"} as const;
 type OperationKind = typeof operationKinds[keyof typeof operationKinds];
 type OperationOutcome = "completed"|"failed"|"cancelled"|"unconfirmed";
 type ActiveOperation = {id:string;kind:OperationKind;phase:"preparing"|"running"|"finalizing";startedAt:number;submitted:boolean;historyId?:string;outcome?:OperationOutcome};
@@ -37,13 +40,16 @@ type LastOperation = {id:string;kind:OperationKind;startedAt:number;finishedAt:n
 const operationId = (value:unknown):value is string => typeof value==="string" && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 
 /** One loopback client, one bounded CLI process. No shell or Skill execution API. */
-export async function startWorkbench(options: { port?: number; stateDir: string; cliPath?: string; timeoutMs?: number }) {
+export async function startWorkbench(options: { port?: number; stateDir: string; cliPath?: string; timeoutMs?: number; installedHome?: string }) {
   const stateDir = resolve(options.stateDir);
   await mkdir(stateDir, { recursive: true, mode: 0o700 });
   if ((await lstat(stateDir)).isSymbolicLink() || await realpath(stateDir) !== stateDir) throw new Error("State directory must be a real directory.");
   await chmod(stateDir, 0o700);
+  let activeHistoryReads = 0;
   const history = new WorkbenchHistory(stateDir, identity(await lstat(stateDir)));
+  const installed=new InstalledSkills(stateDir,options.installedHome);
   const recovery=new RepairRecovery(stateDir,identity(await lstat(stateDir)),history);
+  const inspector = new ParallelInspector(stateDir, await realpath(homedir()));
   const nonce = randomBytes(32).toString("hex");
   const cliPath = options.cliPath ?? fileURLToPath(new URL("../cli/index.js", import.meta.url));
   let active: ChildProcess | undefined, busy = false, applying = false, cancelled = false;
@@ -55,6 +61,7 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
     last:lastOperation??null});
   let comparingHistory=false,readingRecovery=false;
   let selection: Selection | undefined;
+  let installedRestore: {token:string; expected:string} | undefined;
   let actionable: string[] = [];
   let plan: { id: string; path: string; value: ActionPlan; snapshot: string; historyId:string } | undefined;
   let baseline: {id:string; report:VerificationReport|ArtifactReport; digest:string} | undefined;
@@ -117,6 +124,10 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
       if (req.url === "/health") return send(res, 200, {service: "skillsync-workbench", schema: 1});
       if (req.url === "/") return send(res, 200, workbenchPage(nonce), "text/html");
       if (req.url === "/app.js") return send(res, 200, workbenchScript, "text/javascript");
+      if (req.url === "/parallel-inspector.js") {
+        const script = await readFile(new URL("./parallel-inspector-ui.js", import.meta.url), "utf8").catch(() => undefined);
+        return script === undefined ? send(res, 404, {}) : send(res, 200, script, "text/javascript");
+      }
       if (req.url === "/style.css") return send(res, 200, workbenchStyle, "text/css");
       return send(res, 404, {});
     }
@@ -146,9 +157,20 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
         return send(res,200,{schema:"skillsync.local-export/v1",recordId:record.id,createdAt:record.createdAt,report:parseStrictJson(output),scope:"本机已存核验，不执行 Skill，不认证作者"});
       }
       // Listing is bounded and read-only; it must not acquire or reset the CLI operation lock.
-      if (req.url === "/api/history") return send(res,200,await history.list(input.offset===undefined?0:Number(input.offset),{
-        query:input.query??"",kind:input.kind,exitCode:input.exitCode,
-      }));
+      if (req.url === "/api/history") {
+        if (activeHistoryReads >= 24) {
+          res.setHeader("Retry-After", "1");
+          return send(res,503,{error:"历史读取暂时繁忙，请稍后重试。"});
+        }
+        activeHistoryReads++;
+        try {
+          return send(res,200,await history.list(input.offset===undefined?0:Number(input.offset),{
+            query:input.query??"",kind:input.kind,exitCode:input.exitCode,
+          }));
+        } finally {
+          activeHistoryReads--;
+        }
+      }
       if(req.url==="/api/history/compare"){
         if(comparingHistory)return send(res,409,{error:"已有历史对照读取中，请稍后重试。"});
         comparingHistory=true;
@@ -161,6 +183,12 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
         readingRecovery=true;
         try{const scope=await checkSelection();const value=await recovery.status(input.id,scope);if(selection!==scope)throw new WorkbenchStateError('当前选择已变化，请重新核对恢复材料。');return send(res,200,value);}finally{readingRecovery=false;}
       }
+      if (req.url === "/api/inspect") {
+        const inspection = await inspector.inspect(input.path);
+        if (inspection) return send(res, 200, inspection);
+        res.setHeader("Retry-After", "1");
+        return send(res, 429, { error: "已有两个目录正在核验，请稍后重试。" });
+      }
       if (busy) return send(res, 409, {error: "已有操作进行中，请查看后台状态。",code:"operation_busy"});
       const kind=operationKinds[req.url as keyof typeof operationKinds];
       if(!kind)return send(res,404,{error:"未知操作。"});
@@ -170,6 +198,19 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
       requestedOperation=owned;currentOperation=owned;busy=true;cancelled=false;
       const respond=(code:number,value:unknown)=>{owned.outcome=code<400?"completed":"failed";return send(res,code,{...(value as Record<string,unknown>),operationId:owned.id});};
       try {
+        if (req.url === "/api/installed/scan") return respond(200, await installed.scan(input.path));
+        if (req.url === "/api/installed/preview") return respond(200, await installed.preview(input.source, input.target));
+        if (req.url === "/api/installed/apply") {
+          applying = true;
+          return respond(200, await installed.apply(input.id, input.confirm, () => { owned.phase = "running"; owned.submitted = true; }));
+        }
+        if (req.url === "/api/installed/backup") {
+          const record = installed.backup(input.id);
+          const checked = await recovery.check(record.backup, record.scope);
+          selection = record.scope; plan = undefined; baseline = undefined; latestId = undefined; actionable = [];
+          installedRestore = {token:checked.token,expected:record.expected};
+          return respond(200,{...checked,backupId:record.backup,path:record.scope.path});
+        }
         if (req.url === "/api/choose") {
           if (process.platform !== "darwin") throw new Error("请在路径框中输入目录或合同的完整路径。");
           const script = input.file === true ? 'POSIX path of (choose file with prompt "选择核验清单、计划或复核包")' : 'POSIX path of (choose folder with prompt "选择核验目录")';
@@ -247,7 +288,13 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
           if(req.url==='/api/repair/restore'){
             if(input.confirm!==true)throw new WorkbenchStateError('请确认只创建新副本，保留当前目录。');
             plan=undefined;actionable=[];owned.submitted=true;owned.phase='running';
-            const value=await recovery.restore(input.token,selected,owned.id,()=>cancelled||closing,()=>{owned.phase='finalizing';});owned.phase='finalizing';return respond(200,value);
+            const check = installedRestore?.token === input.token ? installedRestore : undefined;
+            if (check) installedRestore = undefined;
+            const value=await recovery.restore(input.token,selected,owned.id,()=>cancelled||closing,()=>{owned.phase='finalizing';});
+            owned.phase='finalizing';
+            if (!check) return respond(200,value);
+            const restored = await scanInventory([{name:"restored-copy",path:value.path,scope:"explicit"}]).catch(()=>null);
+            return respond(200,{...value, originalFingerprintConfirmed:restored?.skills.length===1 && restored.skills[0]?.digest===check.expected});
           }
           if(req.url==='/api/repair/verify'){
             const copy=await recovery.copy(input.id,selected),before=await scanStagedWorkspace(copy.path);
@@ -336,7 +383,7 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
         }
         return respond( 404, {error: "未知操作。"});
       } catch(error) {
-        owned.outcome=owned.submitted&&["apply","batch_run","repair_restore"].includes(owned.kind)?"unconfirmed":cancelled?"cancelled":"failed";
+        owned.outcome=owned.submitted&&["apply","batch_run","repair_restore","installed_apply"].includes(owned.kind)?"unconfirmed":cancelled?"cancelled":"failed";
         throw error;
       } finally {
         if(cancelKiller){clearTimeout(cancelKiller);cancelKiller=undefined;}
@@ -346,7 +393,7 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
       }
     } catch (error) { send(res, 400, {...(requestedOperation?{operationId:requestedOperation.id}:{}),error: cancelled ? "核验已取消，先检查可能保留的输出，再决定后续操作。" : error instanceof WorkbenchStateError ? error.message : error instanceof BatchAcceptanceError ? error.message : error instanceof Error && "code" in error && error.code === "ENOENT" ? "目录或文件不存在，请重新选择或检查历史材料。" : "操作失败，请检查所选目录和验收清单后重新核验。"}); }
   });
-  server.requestTimeout = 130_000; server.headersTimeout = 10_000; server.maxConnections = 8;
+  server.requestTimeout = 130_000; server.headersTimeout = 10_000; server.maxConnections = 32;
   await new Promise<void>((accept, reject) => { server.once("error", reject); server.listen(options.port ?? 14986, "127.0.0.1", accept); });
   const address = server.address(); if (!address || typeof address === "string") throw new Error("No local address");
   origin = `http://127.0.0.1:${address.port}`;

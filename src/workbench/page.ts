@@ -1,12 +1,13 @@
 /** Static local UI. All evidence is inserted as text or in a scriptless report frame. */
 export function workbenchPage(nonce: string): string {
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="client" content="${nonce}"><title>SkillSync 核验台</title><link rel="stylesheet" href="/style.css"></head><body><a class="skip-link" href="#workspace">跳到当前操作</a><div class="workspace-shell"><aside class="app-sidebar"><a class="app-brand" href="#workspace"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="32" height="32" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#243e58"/><g fill="none" stroke="#f5f9ff" stroke-width="3" stroke-linejoin="round"><path d="m6 16 10-6 9 5-10 6zM6 23l9 5 6-3"/><path stroke="#aacde7" d="m20 22 5 5 9-12"/></g></svg><strong>SkillSync</strong></a><p class="sidebar-label">工作区</p><nav class="task-nav" aria-label="核验任务"><button id="nav-single" type="button" aria-controls="task-single" aria-pressed="true">单目录核验</button><button id="nav-batch" type="button" aria-controls="task-batch" aria-pressed="false">多批次验收</button><button id="nav-history" type="button" aria-controls="task-history" aria-pressed="false">历史记录</button></nav><div class="sidebar-bottom"><span>本机文件核验</span><small>核验不运行 Skill</small></div></aside><div class="workspace-main"><header class="workspace-bar"><span>核验台</span><span class="workspace-status">本机工作区</span></header><main id="workspace" tabindex="-1"><header class="page-heading"><h1>本机核验台</h1><p>给使用或维护 Skill 的人：在运行、更新或接收交付文件前，核对材料结构、声明与差异，并留下一份可复查的报告。这里不执行 Skill，也不认证作者。</p><details class="workbench-guide"><summary>先查什么？选择一条使用路径</summary><ol><li><strong>第一次核对技能包</strong><p>准备包含 SKILL.md 的目录。进入单目录核验，可先填入内置示例，点“核验目录”后读清阻断、警告与尚未确认项。</p><button id="guide-single" type="button">从一份目录开始</button></li><li><strong>接收多份交付</strong><p>准备交付目录与验收清单。先预检计划，再按声明逐批核验；得到复核包，不会替你提交或修改交付文件。</p><button id="guide-batch" type="button">查看批次核验准备</button></li><li><strong>回看并处理结果</strong><p>历史是只读依据。若要修正 Skill，先生成计划、审阅并明确确认；应用后重新核验，不沿用旧的通过结论。</p><button id="guide-history" type="button">查阅已存核验依据</button></li></ol></details></header>
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="client" content="${nonce}"><title>SkillSync 核验台</title><link rel="stylesheet" href="/style.css"></head><body><a class="skip-link" href="#workspace">跳到当前操作</a><div class="workspace-shell"><aside class="app-sidebar" id="task-navigation"><a class="app-brand" href="#workspace"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="32" height="32" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#243e58"/><g fill="none" stroke="#f5f9ff" stroke-width="3" stroke-linejoin="round"><path d="m6 16 10-6 9 5-10 6zM6 23l9 5 6-3"/><path stroke="#aacde7" d="m20 22 5 5 9-12"/></g></svg><strong>SkillSync</strong></a><p class="sidebar-label">工作区</p><nav class="task-nav" aria-label="核验任务"><button id="nav-single" type="button" aria-controls="task-single" aria-pressed="true">单目录核验</button><button id="nav-batch" type="button" aria-controls="task-batch" aria-pressed="false">多批次验收</button><button id="nav-history" type="button" aria-controls="task-history" aria-pressed="false">历史记录</button></nav><div class="sidebar-bottom"><span>本机文件核验</span><small>核验不运行 Skill</small></div></aside><div class="workspace-main"><header class="workspace-bar"><span class="workspace-path"><button type="button" id="toggle-navigation" aria-expanded="true" aria-controls="task-navigation">收起导航</button>核验台 <span aria-hidden="true">/</span> <strong id="active-view">单目录核验</strong></span><span class="workspace-status">本机工作区</span></header><main id="workspace" tabindex="-1"><header class="page-heading"><h1>本机核验台</h1><p>选择目录或交付文件，核对差异并保存报告。</p><details class="workbench-guide"><summary>先查什么？选择一条使用路径</summary><ol><li><strong>第一次核对技能包</strong><p>准备包含 SKILL.md 的目录。进入单目录核验，可先填入内置示例，点“核验目录”后读清阻断、警告与尚未确认项。</p><button id="guide-single" type="button">从一份目录开始</button></li><li><strong>接收多份交付</strong><p>准备交付目录与验收清单。先预检计划，再按声明逐批核验；得到复核包，不会替你提交或修改交付文件。</p><button id="guide-batch" type="button">查看批次核验准备</button></li><li><strong>回看并处理结果</strong><p>历史是只读依据。若要修正 Skill，先生成计划、审阅并明确确认；应用后重新核验，不沿用旧的通过结论。</p><button id="guide-history" type="button">查阅已存核验依据</button></li></ol></details></header>
+<details class="workbench-guide"><summary>并行核验两个 Skill</summary><p>填写两个完整目录路径，分别查看 Codex 核验摘要。</p><div class="row"><label>目录一 <input data-inspect-input="inspect-first" maxlength="4096" required></label><p id="inspect-first" role="status"></p></div><div class="row"><label>目录二 <input data-inspect-input="inspect-second" maxlength="4096" required></label><p id="inspect-second" role="status"></p></div><button id="inspect-submit" type="button">核验两个目录</button></details>
 <section id="task-batch" hidden aria-labelledby="batch-title"><h2 id="batch-title" tabindex="-1">验收多个交付</h2><ol class="workbench-journey" aria-label="批次流程"><li><span>01</span>预检计划</li><li><span>02</span>逐批核验</li><li><span>03</span>保留复核包</li></ol><p>按计划只读核验多个交付；修正失败批次后保留已通过的证据。打开复核包只检查完整性，不重新核验原始数据或认证作者。</p><label for="batch-plan">验收计划文件</label><div class="row"><input id="batch-plan" autocomplete="off" placeholder="/project/acceptance-plan.json"><button id="choose-batch-plan" type="button">选择计划…</button></div><button id="batch-preview" type="button">预检验收计划</button><p id="batch-info" role="status"></p><label for="batch-output">新复核包文件</label><input id="batch-output" autocomplete="off"><label for="batch-previous">上次复核包（可选）</label><input id="batch-previous" autocomplete="off"><label><input id="batch-retry" type="checkbox">只重验失败或不完整批次，已通过输入必须保持不变</label><div class="row actions"><button class="primary" id="batch-run" type="button" disabled>执行并生成复核包</button></div><div id="batch-recovery" class="mode-help" hidden><h3>先核对此次输出</h3><p id="batch-recovery-state" role="status"></p><button id="batch-recover" type="button">检查此次输出包</button></div><hr><h3>查阅已保存的复核包</h3><p>此操作只读取已有证据，不重新核验原始文件。</p><label for="batch-package">复核包路径</label><div class="row"><input id="batch-package" autocomplete="off"><button id="choose-batch-package" type="button">选择复核包…</button></div><label for="batch-digest">预期 SHA-256（可选，来自独立可信来源，不会自动填入包自身摘要）</label><input id="batch-digest" autocomplete="off" maxlength="64"><label for="batch-contract">原契约路径（旧复核包必填，新包可选）</label><div class="row"><input id="batch-contract" autocomplete="off"><button id="choose-batch-contract" type="button">选择原契约…</button></div><button id="batch-open" type="button">打开并复核完整性</button><p id="batch-receipt" role="status"></p></section>
 <section id="task-history" hidden aria-labelledby="history-title"><h2 id="history-title" tabindex="-1">查看已存证据</h2><div class="history-workspace"><div class="history-browser"><div class="history-filters"><label for="history-query">目录名包含</label><input id="history-query" maxlength="128" autocomplete="off" placeholder="只查目录名"><label for="history-kind">任务类型</label><select id="history-kind"><option value="">全部任务</option><option value="verify">核验</option><option value="plan">修复计划</option><option value="apply-intent">应用请求</option><option value="apply">应用回执</option></select><label for="history-exit">已记录的退出码</label><select id="history-exit"><option value="">全部结果</option><option value="0">0 · 正常完成</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><div class="row actions"><button id="history-filter" type="button">筛选记录</button><button id="history-clear" type="button">清除筛选</button></div></div><p id="history-info" role="status"></p><div id="history-list"></div><div class="row actions"><button id="history-prev" type="button" disabled>上一页</button><button id="history-next" type="button" disabled>下一页</button><button id="history-refresh" type="button">刷新</button></div><p>选择历史记录作为基线，再核验当前文件。历史记录只读，打开不会重新执行核验或授予修复权限。</p></div><div class="history-comparison" role="region" aria-labelledby="history-compare-title"><h3 id="history-compare-title">比较两份已存核验</h3><p>在记录旁选择较早、较晚的核验，或输入两份记录编号。不会重新运行核验，也不改变当前修复计划。</p><label for="history-compare-before">较早记录编号</label><input id="history-compare-before" maxlength="36" autocomplete="off" spellcheck="false"><label for="history-compare-after">较晚记录编号</label><input id="history-compare-after" maxlength="36" autocomplete="off" spellcheck="false"><div class="row actions"><button id="history-compare" type="button">比较已存记录</button><button id="history-compare-cancel" type="button" hidden>取消历史对照</button></div><p id="history-compare-info" role="status"></p><div id="history-compare-result" hidden></div><p>仅对照保存的证据；较晚记录未出现某项，不代表当前目录已经修复。报告未完整记录工具与策略条件，不能据此授予执行或修复权限。</p></div></div></section>
 <section id="task-single" aria-labelledby="selection"><div class="task-panel-heading"><h2 id="selection" tabindex="-1">核验一个目录</h2><span class="read-only-pill">只读检查</span></div><ol class="workbench-journey" aria-label="核验流程"><li><span>01</span>选择范围</li><li><span>02</span>查看结论</li><li><span>03</span>保存证据</li></ol><label for="root" id="root-label">Skill 根目录或包含 Skills 的目录</label><div class="row"><input id="root" name="root" aria-describedby="mode-help root-error" placeholder="/path/to/skill…" autocomplete="off"><button id="choose" type="button">选择目录…</button><button id="load-example" type="button">填入示例目录</button></div><p id="root-error" class="field-error" role="alert"></p><fieldset class="selection-options"><legend>选择要完成的任务</legend><label><input id="mode-skill" name="verification-kind" type="radio" value="skill" checked><span><strong>检查一个 Skill</strong><small>检查结构、兼容性与声明；可继续审阅处理计划</small></span></label><label><input id="mode-artifacts" name="verification-kind" type="radio" value="artifacts"><span><strong>验收交付文件</strong><small>对照清单核对文件与数据，保留只读证据</small></span></label></fieldset><input id="kind" type="hidden" value="skill"><p id="mode-help" class="mode-help"></p><div id="contract-fields" hidden><label for="contract">验收清单路径（YAML / JSON）</label><div class="row"><input id="contract" name="contract" aria-describedby="contract-error" autocomplete="off"><button id="choose-contract" type="button">选择清单…</button></div><p id="contract-error" class="field-error" role="alert"></p><label><input id="delivery" type="checkbox">按 SkillTape 交付清单核验（delivery.json）</label></div><div class="row actions"><button class="primary" id="verify" type="button">核验目录</button></div></section>
 <section class="operation-reconnect" aria-labelledby="operation-title"><h2 id="operation-title">后台操作</h2><p id="operation-state" role="status" aria-live="polite">正在核对后台状态…</p><button id="operation-check" type="button">检查后台状态</button></section><div class="operation-status"><p id="status" role="status" aria-live="polite">尚未核验</p><button id="cancel" type="button" disabled>取消当前核验</button></div><section id="result" hidden aria-labelledby="result-title"><h2 id="result-title" tabindex="-1">核验结果与证据</h2><div id="task-summary" class="result-summary" aria-labelledby="summary-title"><h3 id="summary-title"></h3><p id="summary-context" class="summary-context"></p><p id="summary-next" role="status"></p><ul id="summary-counts"></ul><div class="row actions"><button id="plan" type="button" hidden>生成处理计划</button><button id="result-recheck" type="button">重新核验当前文件</button><button id="result-details" type="button">查看报告明细</button></div></div><p id="comparison" role="status"></p><button id="export-summary" type="button" disabled>导出摘要</button><button id="export-json" type="button" disabled>导出核验 JSON</button><details id="structured-details"><summary>查看结构化证据</summary><pre id="structured-report">打开一份已保存的核验记录后查看。</pre></details><iframe id="report" title="核验报告" sandbox=""></iframe></section>
-<section id="repair-recovery" aria-labelledby="repair-recovery-title"><h2 id="repair-recovery-title">检查备份与恢复副本</h2><details id="repair-details"><summary>需要恢复修复前文件时展开</summary><p>检查已保留的修复原件，在新副本中恢复并重新核验。当前目录不被覆盖；副本可能重新出现修复前的问题。</p><button type="button" id="repair-list">读取当前目录的修复备份</button><label for="repair-choice">保留的备份</label><select id="repair-choice"><option value="">先读取备份</option></select><label for="repair-legacy-plan">旧版备份的原计划（仅未绑定目录的备份需要）</label><select id="repair-legacy-plan"><option value="">请选择原计划</option></select><div class="row"><button type="button" id="repair-check" disabled>检查备份完整性</button><button type="button" id="repair-restore" disabled>确认恢复到新副本</button></div><p id="repair-scope" role="status" aria-live="polite"></p><p id="repair-copy-path" class="summary-context"></p><label for="repair-existing">已保存的恢复操作</label><select id="repair-existing"><option value="">读取备份后选择已有恢复材料</option></select><button type="button" id="repair-return">查询上次恢复操作</button><button type="button" id="repair-verify" disabled>只读核验这个副本</button><button type="button" id="repair-download" disabled>下载副本核验 JSON</button><iframe id="repair-report" title="恢复副本的只读核验报告" sandbox hidden></iframe></details></section>
-<section id="fix" hidden aria-labelledby="fix-title"><h2 id="fix-title" tabindex="-1">审阅修复计划</h2><pre id="changes"></pre><label><input id="confirm" type="checkbox">我已审阅，应用以上安全修复并保留备份</label><div class="row actions"><button id="apply" type="button" disabled>应用并备份</button><button id="reverify" type="button">重新核验</button></div><p id="receipt"></p></section><footer><p>只检查本机文件，不运行 Skill。</p><details><summary>报告保存位置</summary><p>报告、计划和回执保存在本机私有目录；历史功能启用前的文件仍保留。</p></details></footer></main></div></div><script src="/app.js"></script></body></html>`;
+<section aria-labelledby="installed-title"><details id="installed-skills"><summary id="installed-title">检查同名 Skill 安装冲突</summary><p>盘点所选项目以及当前账户的安装位置。附属文件一致时可预览并替换目标的 SKILL.md，原文件会备份。</p><label>项目目录 <input id="installed-project" placeholder="输入完整项目路径" autocomplete="off"></label><button id="installed-scan" type="button">扫描安装位置</button><p id="installed-status" role="status"></p><div id="installed-groups"></div><div id="installed-resolve" hidden><label>保留来源<select id="installed-source"></select></label><label>更新目标<select id="installed-target"></select></label><button id="installed-preview" type="button">预览文件差异</button></div><ul id="installed-attachments" hidden></ul><button id="installed-backup" type="button" hidden>检查并恢复本次备份</button><div id="installed-plan" hidden><details open><summary>目标原文</summary><pre id="installed-before"></pre></details><details open><summary>拟写入内容</summary><pre id="installed-after"></pre></details><label><input type="checkbox" id="installed-confirm">确认替换目标 SKILL.md 并保留备份</label><button id="installed-apply" type="button" disabled>应用并复扫</button></div></details></section><section id="repair-recovery" aria-labelledby="repair-recovery-title"><h2 id="repair-recovery-title">检查备份与恢复副本</h2><details id="repair-details"><summary>需要恢复修复前文件时展开</summary><p>检查已保留的修复原件，在新副本中恢复并重新核验。当前目录不被覆盖；副本可能重新出现修复前的问题。</p><button type="button" id="repair-list">读取当前目录的修复备份</button><label for="repair-choice">保留的备份</label><select id="repair-choice"><option value="">先读取备份</option></select><label for="repair-legacy-plan">旧版备份的原计划（仅未绑定目录的备份需要）</label><select id="repair-legacy-plan"><option value="">请选择原计划</option></select><div class="row"><button type="button" id="repair-check" disabled>检查备份完整性</button><button type="button" id="repair-restore" disabled>确认恢复到新副本</button></div><p id="repair-scope" role="status" aria-live="polite"></p><p id="repair-copy-path" class="summary-context"></p><label for="repair-existing">已保存的恢复操作</label><select id="repair-existing"><option value="">读取备份后选择已有恢复材料</option></select><button type="button" id="repair-return">查询上次恢复操作</button><button type="button" id="repair-verify" disabled>只读核验这个副本</button><button type="button" id="repair-download" disabled>下载副本核验 JSON</button><iframe id="repair-report" title="恢复副本的只读核验报告" sandbox hidden></iframe></details></section>
+<section id="fix" hidden aria-labelledby="fix-title"><h2 id="fix-title" tabindex="-1">审阅修复计划</h2><pre id="changes"></pre><label><input id="confirm" type="checkbox">我已审阅，应用以上安全修复并保留备份</label><div class="row actions"><button id="apply" type="button" disabled>应用并备份</button><button id="reverify" type="button">重新核验</button></div><p id="receipt"></p></section><footer><p>只检查本机文件，不运行 Skill。</p><details><summary>报告保存位置</summary><p>报告、计划和回执保存在本机私有目录；历史功能启用前的文件仍保留。</p></details></footer></main></div></div><script src="/app.js"></script><script type="module" src="/parallel-inspector.js"></script></body></html>`;
 }
 
 export const workbenchStyle = `
@@ -46,6 +47,13 @@ main{max-width:1240px}.page-heading{padding-bottom:22px;margin-bottom:24px}.work
 :root{--muted:#526576}
 .workbench-guide{margin-top:18px;padding:0 16px;border:1px solid var(--line);border-radius:7px;background:#fff}.workbench-guide>summary{cursor:pointer;font-size:13px;font-weight:550;padding:12px 0;color:#29445d}.workbench-guide ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;padding:0 0 0 20px;margin:12px 0 18px}.workbench-guide li{min-width:0;font-size:12px}.workbench-guide li p{font-size:12px;line-height:1.8}.workbench-guide button{font-size:12px;margin-top:10px}@media(max-width:900px){.workbench-guide ol{grid-template-columns:1fr;gap:16px}.workbench-guide button{min-height:44px}}
 
+.workspace-path{display:flex;align-items:center;gap:10px}.workspace-path>span{color:var(--muted)}.workspace-path strong{font-weight:600}
+.task-nav button[aria-pressed=true]{box-shadow:inset 3px 0 #385870;background:#fff;color:#243d53}
+
+html[data-navigation=collapsed] .workspace-shell{grid-template-columns:minmax(0,1fr)}
+#toggle-navigation{font:inherit;min-height:34px;padding:4px 9px}
+@media(max-width:480px){.workspace-bar{padding:0 12px;gap:4px}.workspace-bar .workspace-status{display:none}.workspace-path{gap:7px}}
+
 `;
 
 export const workbenchScript = `"use strict";
@@ -53,8 +61,9 @@ const $ = id => document.getElementById(id);
 const nonce = document.querySelector('meta[name="client"]').content;
 let busy = false, planId = null, selected = null, baselineId = null, historyId = null, historyOffset = 0, historyTotal = 0, historyLoading = false, historyRefreshQueued = false, renderedHistory = null, batchReady=false, summaryCanPlan=false, recoveryPath=null;
 let localBusy=false,localApplying=false,checkingOperation=true,observedOperation=null,ownedOperationId=null,ownedOperationKind=null,operationTimer=null,operationController=null,operationReads=0,operationDisposed=false;
-const trackedActions=new Set(['repair/list','repair/check','repair/restore','repair/verify','select','choose','verify','plan','apply','batch/preview','batch/run','batch/open','history/open','history/export']);
-const operationLabels={repair_status:'查询恢复材料',repair_list:'读取修复备份',repair_check:'检查备份',repair_restore:'恢复新副本',repair_verify:'核验恢复副本',select:'选择目录',choose:'选择文件',verify:'核验',plan:'准备处理计划',apply:'应用已确认修复',batch_preview:'预检多批次计划',batch_run:'逐批核验',batch_open:'只读复核包',history_open:'读取历史',history_export:'导出历史摘要'};
+const trackedActions=new Set(["installed/scan","installed/preview","installed/apply","installed/backup",'repair/list','repair/check','repair/restore','repair/verify','select','choose','verify','plan','apply','batch/preview','batch/run','batch/open','history/open','history/export']);
+let installedPlan=null,installedBackup=null;
+const operationLabels={installed_scan:"扫描安装位置",installed_preview:"准备安装差异",installed_apply:"应用副本修复",installed_backup:"检查本次备份",repair_status:'查询恢复材料',repair_list:'读取修复备份',repair_check:'检查备份',repair_restore:'恢复新副本',repair_verify:'核验恢复副本',select:'选择目录',choose:'选择文件',verify:'核验',plan:'准备处理计划',apply:'应用已确认修复',batch_preview:'预检多批次计划',batch_run:'逐批核验',batch_open:'只读复核包',history_open:'读取历史',history_export:'导出历史摘要'};
 const operationUUID=value=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 // Switching tasks hides existing controls; it never replaces form nodes or submits them.
 let historyFilters={query:''};
@@ -66,7 +75,27 @@ function syncWorkspace(){
  $('result').hidden=!resultAvailable||resultOwner!==activeTask;
  $('fix').hidden=!fixAvailable||activeTask!=='single';$('repair-recovery').hidden=activeTask!=='single';
 }
-function setTask(task){if(activeTask==='history'&&task!=='history')clearHistoryComparison();activeTask=task;syncWorkspace();if(!$('result').hidden&&reportHtml)mountReport();$(task==='single'?'selection':task==='batch'?'batch-title':'history-title').focus();}
+const taskKeys=['single','batch','history'];
+$('toggle-navigation').onclick=()=>{
+ const sidebar=$('task-navigation');sidebar.hidden=!sidebar.hidden;
+ document.documentElement.dataset.navigation=sidebar.hidden?'collapsed':'open';
+ $('toggle-navigation').setAttribute('aria-expanded',String(!sidebar.hidden));
+ $('toggle-navigation').textContent=sidebar.hidden?'展开导航':'收起导航';
+};
+function taskFromAddress(){
+ const key=location.hash.slice(1);
+ return taskKeys.includes(key)?key:'single';
+}
+function setTask(task, updateAddress=true, moveFocus=true){
+ if(activeTask==='history'&&task!=='history')clearHistoryComparison();
+ if(updateAddress&&task!==activeTask)history.pushState(null,'','#'+task);
+ activeTask=task;
+ syncWorkspace();
+ $('active-view').textContent=$('nav-'+task).textContent;
+ if(!$('result').hidden&&reportHtml)mountReport();
+ if(moveFocus)$(task==='single'?'selection':task==='batch'?'batch-title':'history-title').focus();
+}
+window.addEventListener('hashchange',()=>{if(!location.hash||taskKeys.includes(location.hash.slice(1)))setTask(taskFromAddress(),false);});
 function revealResult(owner){resultOwner=owner;resultAvailable=true;syncWorkspace();if(activeTask===owner)$('result-title').focus();}
 function hideResult(){resultAvailable=false;syncWorkspace();}
 function setFix(visible){fixAvailable=visible;syncWorkspace();}
@@ -95,10 +124,91 @@ function mountReport(){
 function showReport(html){reportHtml=html.replaceAll('href="#','href="about:srcdoc#');if(!$('result').hidden)mountReport();}
 function clearReport(){ $('structured-report').textContent='打开一份已保存的核验记录后查看。';$('structured-details').open=false;summaryCanPlan=false;if(!reportHtml)return;reportHtml='';$('report').srcdoc='';}
 function status(text){ $('status').textContent = text; }
-function renderLocks(){const value=localBusy||checkingOperation||Boolean(observedOperation)||Boolean(ownedOperationId),applying=localApplying; busy=value;syncRepairLocks(); ['guide-single','guide-batch','guide-history','verify','plan','result-recheck','result-details','mode-skill','mode-artifacts','reverify','choose','choose-contract','root','contract','kind','delivery','history-refresh','batch-plan','batch-preview','batch-recover','batch-output','batch-previous','batch-retry','batch-package','batch-digest','batch-open','choose-batch-plan','choose-batch-package'].forEach(id => $(id).disabled=value); $('batch-run').disabled=value||!batchReady; document.querySelectorAll('.history-open').forEach(button=>button.disabled=value||historyLoading); ['history-query','history-kind','history-exit','history-filter','history-clear','history-refresh'].forEach(id=>$(id).disabled=value||historyLoading); $('history-prev').disabled=value||historyLoading||historyOffset===0; $('history-next').disabled=value||historyLoading||historyOffset+12>=historyTotal; $('export-summary').disabled=value||!historyId;$('export-json').disabled=value||!historyId;$('load-example').disabled=value; $('cancel').disabled=checkingOperation||!(observedOperation?.cancellable||ownedOperationId&&['verify','plan','batch/run','repair/restore','repair/verify'].includes(ownedOperationKind)&&!applying); $('confirm').disabled=value||!planId; $('apply').disabled=value || !$('confirm').checked || !planId; $('plan').disabled=value||!selected||!summaryCanPlan; syncHistoryCompareControls(); document.querySelectorAll('.history-compare-pick').forEach(button=>button.disabled=value||historyLoading); }
+function renderLocks(){const value=localBusy||checkingOperation||Boolean(observedOperation)||Boolean(ownedOperationId),applying=localApplying; busy=value;syncRepairLocks();installedLocks(); ['guide-single','guide-batch','guide-history','verify','plan','result-recheck','result-details','mode-skill','mode-artifacts','reverify','choose','choose-contract','root','contract','kind','delivery','history-refresh','batch-plan','batch-preview','batch-recover','batch-output','batch-previous','batch-retry','batch-package','batch-digest','batch-open','choose-batch-plan','choose-batch-package'].forEach(id => $(id).disabled=value); $('batch-run').disabled=value||!batchReady; document.querySelectorAll('.history-open').forEach(button=>button.disabled=value||historyLoading); ['history-query','history-kind','history-exit','history-filter','history-clear','history-refresh'].forEach(id=>$(id).disabled=value||historyLoading); $('history-prev').disabled=value||historyLoading||historyOffset===0; $('history-next').disabled=value||historyLoading||historyOffset+12>=historyTotal; $('export-summary').disabled=value||!historyId;$('export-json').disabled=value||!historyId;$('load-example').disabled=value; $('cancel').disabled=checkingOperation||!(observedOperation?.cancellable||ownedOperationId&&['verify','plan','batch/run','repair/restore','repair/verify'].includes(ownedOperationKind)&&!applying); $('confirm').disabled=value||!planId; $('apply').disabled=value || !$('confirm').checked || !planId; $('plan').disabled=value||!selected||!summaryCanPlan; syncHistoryCompareControls(); document.querySelectorAll('.history-compare-pick').forEach(button=>button.disabled=value||historyLoading); }
 function syncRepairLocks(){for(const id of ['repair-list','repair-choice','repair-legacy-plan','repair-return','repair-existing'])$(id).disabled=busy;$('repair-check').disabled=busy||!$('repair-choice').value;$('repair-restore').disabled=busy||!repairToken;$('repair-verify').disabled=busy||!repairCopyId;$('repair-download').disabled=busy||!repairReport;}
 function lock(value,applying=false){localBusy=value;localApplying=value&&applying;renderLocks();syncRepairLocks();}
+function clearInstalledPlan(){
+ installedPlan=null;$('installed-plan').hidden=true;$('installed-confirm').checked=false;
+ $('installed-before').textContent='';$('installed-after').textContent='';
+ $('installed-attachments').replaceChildren();$('installed-attachments').hidden=true;
+}
+function renderInstalled(data){
+ const root=$('installed-groups'),source=$('installed-source'),target=$('installed-target');
+ root.replaceChildren();source.replaceChildren();target.replaceChildren();clearInstalledPlan();
+ let differs=0;
+ for(const group of data.groups){
+  const box=document.createElement('details'),title=document.createElement('summary'),list=document.createElement('ul');
+  title.textContent=group.name+(group.differs?' · 内容冲突':' · 内容一致');box.append(title,list);
+  for(const copy of group.copies){
+   const item=document.createElement('li'),label=copy.profile+' · '+(copy.scope==='project'?'项目':'用户');
+   item.textContent=label+' · '+copy.path+' · '+copy.digest;list.append(item);
+   if(group.differs){
+    for(const control of [source,target]){const option=document.createElement('option');option.value=copy.id;option.textContent=group.name+' · '+label;control.append(option);}
+   }
+  }
+  if(group.differs)differs++;
+  root.append(box);
+ }
+ $('installed-resolve').hidden=!differs;
+ $('installed-status').textContent=differs?differs+' 组同名副本内容不同。':'未发现同名副本内容冲突。';
+}
+function installedLocks(){
+ const value=localBusy||checkingOperation||Boolean(observedOperation)||Boolean(ownedOperationId);
+ for(const id of ['installed-project','installed-scan','installed-source','installed-target','installed-preview','installed-confirm','installed-backup'])$(id).disabled=value;
+ $('installed-apply').disabled=value||!installedPlan||!$('installed-confirm').checked;
+}
+async function installedAction(method,body,accept){
+ if(busy)return;
+ lock(true,method==='apply');
+ try{accept(await api('installed/'+method,body));}
+ catch(error){$('installed-status').textContent=error.message;}
+ finally{lock(false);installedLocks();}
+}
+for(const id of ['installed-source','installed-target'])$(id).onchange=()=>{clearInstalledPlan();installedLocks();};
+$('installed-project').oninput=()=>renderInstalled({groups:[]});
+$('installed-confirm').onchange=installedLocks;
+$('installed-scan').onclick=()=>{
+ clearInstalledPlan();
+ return installedAction('scan',{path:$('installed-project').value},renderInstalled);
+};
+$('installed-preview').onclick=()=>{
+ clearInstalledPlan();
+ return installedAction('preview',{source:$('installed-source').value,target:$('installed-target').value},data=>{
+  if(!data.canApply){
+   const list=$('installed-attachments'),labels={link:'链接需人工核对',target_only:'仅目标有',source_only:'仅来源有',changed:'正文或权限不同'};
+   list.hidden=false;list.replaceChildren();
+   for(const row of data.differences){const li=document.createElement('li');li.textContent=row.path+' · '+labels[row.kind];list.append(li);}
+   $('installed-status').textContent='附属文件有 '+data.totalDifferences+' 项需要人工核对，本次没有可应用的计划。';
+   return;
+  }
+  installedPlan=data.id;$('installed-before').textContent=data.before;$('installed-after').textContent=data.after;
+  $('installed-plan').hidden=false;$('installed-status').textContent='拟替换 '+data.target+' 的 SKILL.md，来源 '+data.source+'。';
+ });
+};
+$('installed-apply').onclick=()=>{
+ const id=installedPlan,confirm=$('installed-confirm').checked;
+ if(!id||!confirm)return;
+ clearInstalledPlan();
+ return installedAction('apply',{id,confirm},data=>{
+  renderInstalled(data);
+  installedBackup=data.recoveryId||null;$('installed-backup').hidden=!installedBackup;
+  $('installed-status').textContent=data.rechecked?'已应用并备份，复扫确认所选两个副本一致。':'已应用并备份，复扫未能确认一致，请重新扫描。';
+ });
+};
+
 function clearPlan(){$('fix-title').textContent='审阅修复计划';planId=null;$('confirm').checked=false;setFix(false);$('changes').textContent='';$('apply').disabled=true;}
+$('installed-backup').onclick=()=>{
+ if(!installedBackup)return;
+ return installedAction('backup',{id:installedBackup},data=>{
+  selected=true;$('root').value=data.path;
+  clearRepair();repairToken=data.token;
+  $('repair-choice').replaceChildren(new Option('本次应用保存的备份',data.backupId));
+  $('repair-scope').textContent='完整性已核对：'+data.files+' 文件 / '+data.bytes+' 字节。'+data.message;
+  $('repair-details').open=true;
+  $('repair-recovery-title').scrollIntoView({block:'start'});
+  $('repair-restore').disabled=false;
+ });
+};
 function invalidate(){clearRepair(); $('structured-report').textContent='尚未核验';$('export-json').disabled=true; $('plan').disabled=true;$('plan').hidden=true;fieldError('root','');fieldError('contract','');selected=null; planId=null; baselineId=null; historyId=null; $('comparison').textContent=''; $('export-summary').disabled=true; hideResult(); setFix(false); $('confirm').checked=false; clearReport(); status('目录或模式已更改，请重新核验'); }
 ['root','contract'].forEach(id=>$(id).addEventListener('input',()=>{invalidate();syncMode();}));
 ['kind','delivery'].forEach(id=>$(id).addEventListener('change',()=>{invalidate();syncMode();}));
@@ -134,7 +244,7 @@ $('repair-choice').onchange=()=>{clearRepair();$('repair-check').disabled=busy||
 $('repair-legacy-plan').onchange=()=>{clearRepair();syncRepairLocks();};
 $('repair-list').onclick=async()=>{if(busy)return;clearRepair();lock(true);try{if(!selected)throw new Error('请先选择并核验当前 Skill 目录。');const data=await api('repair/list');$('repair-choice').replaceChildren(new Option('选择一份备份',''));for(const item of data.items){const option=new Option((item.createdAt||'不完整材料')+' · '+item.state+(item.legacy?' · 旧版需原计划':''),item.id);option.disabled=item.state==='incomplete';$('repair-choice').add(option);}$('repair-legacy-plan').replaceChildren(new Option('旧版备份请选择原计划',''));for(const item of data.plans)$('repair-legacy-plan').add(new Option(item.createdAt,item.id));$('repair-existing').replaceChildren(new Option('选择已有恢复操作',''));for(const item of data.copies||[])$('repair-existing').add(new Option(item.createdAt+' · '+item.state,item.id));$('repair-scope').textContent=data.items.length?'请选择备份并检查；列表尚未验证文件正文。':'当前目录尚无保留的修复备份。';}catch(e){$('repair-scope').textContent=e.message;}finally{lock(false);}};
 $('repair-check').onclick=async()=>{if(busy||!$('repair-choice').value)return;clearRepair();lock(true);try{const data=await api('repair/check',{id:$('repair-choice').value,planHistoryId:$('repair-legacy-plan').value||undefined});repairToken=data.token;$('repair-scope').textContent='完整性已核对：'+data.files+' 文件 / '+data.bytes+' 字节。'+data.message;}catch(e){$('repair-scope').textContent=e.message;}finally{lock(false);$('repair-restore').disabled=!repairToken;}};
-$('repair-restore').onclick=async()=>{if(busy||!repairToken)return;const token=repairToken;repairToken=null;lock(true);$('repair-scope').textContent='正在创建新副本；原目录保留。';try{const pending=api('repair/restore',{token,confirm:true});repairPendingId=ownedOperationId;const data=await pending;repairCopyId=data.id;repairCopySnapshot=data.snapshot;$('repair-copy-path').textContent=data.path;$('repair-scope').textContent='副本已生成，尚未重新核验。备份文件为修复前版本，其他文件来自当前目录；原目录保持。';}catch(e){$('repair-scope').textContent=e.message+' 原操作可能保留不完整副本，请先核对后台状态和私有恢复目录，不要重复创建。';}finally{lock(false);$('repair-restore').disabled=true;$('repair-verify').disabled=!repairCopyId;}};
+$('repair-restore').onclick=async()=>{if(busy||!repairToken)return;const token=repairToken;repairToken=null;lock(true);$('repair-scope').textContent='正在创建新副本；原目录保留。';try{const pending=api('repair/restore',{token,confirm:true});repairPendingId=ownedOperationId;const data=await pending;repairCopyId=data.id;repairCopySnapshot=data.snapshot;$('repair-copy-path').textContent=data.path;$('repair-scope').textContent=(data.originalFingerprintConfirmed===true?'复扫确认已恢复修复前指纹。':data.originalFingerprintConfirmed===false?'副本已保留，尚未确认修复前指纹。':'')+'副本已生成，尚未重新核验。备份文件为修复前版本，其他文件来自当前目录；原目录保持。';}catch(e){$('repair-scope').textContent=e.message+' 原操作可能保留不完整副本，请先核对后台状态和私有恢复目录，不要重复创建。';}finally{lock(false);$('repair-restore').disabled=true;$('repair-verify').disabled=!repairCopyId;}};
 $('repair-return').onclick=async()=>{if(busy)return;const id=$('repair-existing').value||repairPendingId||(observedOperation&&observedOperation.kind==='repair_restore'?observedOperation.id:null);if(!id){$('repair-scope').textContent='尚无待查恢复编号。刷新后可先读取后台操作。';return;}lock(true);try{const data=await api('repair/status',{id});if(data.status==='ready'){repairCopyId=data.id;repairCopySnapshot=data.snapshot;$('repair-copy-path').textContent=data.path;$('repair-scope').textContent='已查回原恢复副本，没有再创建；请只读核验。';}else{$('repair-scope').textContent=data.status==='modified'?'副本已变化，不能再作为原恢复结果。请保留材料并另行核对。':data.status==='incomplete'?'原恢复尚不完整，请保留私有恢复目录并核对，未创建另一副本。':'原编号未找到完成副本，请先核对后台状态。';}}catch(e){$('repair-scope').textContent=e.message;}finally{lock(false);$('repair-verify').disabled=!repairCopyId;}};
 $('repair-verify').onclick=async()=>{if(busy||!repairCopyId)return;const id=repairCopyId,path=$('repair-copy-path').textContent,snapshot=repairCopySnapshot;repairReport=null;$('repair-report').hidden=true;$('repair-report').srcdoc='';lock(true);try{const data=await api('repair/verify',{id});if(operationDisposed||repairCopyId!==id||data.id!==id||data.readOnly!==true||data.path!==path||typeof snapshot!=='string'||data.snapshot!==snapshot||!data.report||data.report.schema_version!==1||!Array.isArray(data.report.issues)||!Array.isArray(data.report.targets)||data.report.targets.length!==1||!(data.report.targets[0].path===path||data.report.targets[0].path==='<local-path>')||typeof data.html!=='string'||data.html.length>8*1024*1024)throw new Error('副本核验回应未能绑定当前目录，已保留副本，未启用下载。');repairReport=data.report;$('repair-report').srcdoc=data.html;$('repair-report').hidden=false;$('repair-scope').textContent='副本核验报告已保存。结果仅属于此副本，当前选择未切换；副本中的问题仍需逐项处理。';await loadHistory(true);}catch(e){$('repair-scope').textContent=e.message;}finally{lock(false);$('repair-verify').disabled=!repairCopyId;$('repair-download').disabled=!repairReport;}};
 $('repair-download').onclick=()=>{if(!repairReport)return;const url=URL.createObjectURL(new Blob([JSON.stringify(repairReport,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='skillsync-recovery-verification.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
@@ -177,7 +287,17 @@ function showComparison(value){ $('comparison').textContent=!value?'此次结果
 function showHistoryFilters(){ $('history-query').value=historyFilters.query; $('history-kind').value=historyFilters.kind||''; $('history-exit').value=historyFilters.exitCode===undefined?'':String(historyFilters.exitCode); }
 async function loadHistory(newest=false, filters=historyFilters, offset=newest?0:historyOffset){
  if(historyLoading){if(newest)historyRefreshQueued=true;return;}historyLoading=true;renderLocks();
- try{ const data=await api('history',{offset,...filters}); historyTotal=data.total;historyOffset=offset;historyFilters=filters;showHistoryFilters();
+ try{
+ const data=await api('history',{offset,...filters});
+ // Validate the whole response before replacing rows or advancing the pagination controls.
+ if(!data || data.offset!==offset || !Number.isSafeInteger(data.total) || data.total<0 ||
+    !Array.isArray(data.items) || data.items.length!==Math.min(12,Math.max(0,data.total-offset)) ||
+    !data.items.every(item=>item && typeof item.id==='string' && typeof item.label==='string' &&
+      typeof item.createdAt==='string' && ['verify','plan','apply-intent','apply'].includes(item.kind)) ||
+    !Number.isSafeInteger(data.capacity?.files) || !Number.isSafeInteger(data.capacity?.maxFiles)){
+   throw new Error('历史分页响应不完整。');
+ }
+ historyTotal=data.total;historyOffset=offset;historyFilters=filters;showHistoryFilters();
  // At most 12 metadata rows; unchanged refreshes keep existing elements and listeners.
  const signature=JSON.stringify(data.items); if(signature!==renderedHistory){ $('history-list').replaceChildren();
  for(const item of data.items){const row=document.createElement('p'), label=document.createElement('span'), button=document.createElement('button');
@@ -260,7 +380,7 @@ $('operation-check').onclick=()=>checkOperation();
 window.addEventListener('pagehide',()=>{operationDisposed=true;stopOperationPolling();operationController?.abort();operationController=null;ownedOperationId=null;ownedOperationKind=null;clearRepair();clearHistoryComparison();clearPlan();clearReport();hideResult();selected=null;baselineId=null;historyId=null;batchReady=false;});
 window.addEventListener('pageshow',event=>{if(event.persisted){operationDisposed=false;localBusy=false;localApplying=false;ownedOperationId=null;ownedOperationKind=null;checkingOperation=true;void checkOperation();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopOperationPolling();operationController?.abort();operationController=null;}else if(!ownedOperationId)void checkOperation();});
-syncWorkspace();
+setTask(taskFromAddress(),false,false);
 renderLocks();
 loadHistory();
 void checkOperation();

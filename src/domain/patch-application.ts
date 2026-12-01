@@ -9,6 +9,7 @@ import { normalizeRelativePath } from "./digest.js";
 import type { PatchChange } from "./resolution.js";
 import { readWorkspaceFile, readWorkspaceText, WORKSPACE_TREE_LIMITS } from "../sandbox/workspace-tree.js";
 
+import { withSkillWriteLock } from "./skill-write-lock.js";
 import { createRepairBackup, syncDirectory } from "./repair-backups.js";
 
 export type ApplyReceipt = {
@@ -218,15 +219,14 @@ async function restoreChangedTargets(changed: Backup[], checkRoot: () => Promise
   return failures;
 }
 
-export async function applyActionPlan(
-  plan: ActionPlan,
-  options: {
-    yes: boolean;
-    approveReviewRequired?: boolean;
-    backup?: boolean;
-    backupDirectory?: string;
-  },
-): Promise<ApplyReceipt> {
+type ApplyOptions = {
+  yes: boolean;
+  approveReviewRequired?: boolean;
+  backup?: boolean;
+  backupDirectory?: string;
+};
+
+export async function applyActionPlan(plan: ActionPlan, options: ApplyOptions): Promise<ApplyReceipt> {
   if (!options.yes) {
     throw new Error("Applying an ActionPlan requires --yes");
   }
@@ -239,6 +239,10 @@ export async function applyActionPlan(
   if (!(await stat(rootPath)).isDirectory()) {
     throw new Error("ActionPlan rootPath must resolve to an existing directory");
   }
+  return withSkillWriteLock(rootPath, () => applyLocked(plan, options, rootPath));
+}
+
+async function applyLocked(plan: ActionPlan, options: ApplyOptions, rootPath: string): Promise<ApplyReceipt> {
   async function checkRoot(): Promise<void> {
     // Older CLI plans remain readable; newly generated plans bind the reviewed
     // directory independently of its content digest, including in the child CLI.

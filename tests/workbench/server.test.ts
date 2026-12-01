@@ -23,6 +23,27 @@ async function setup(cliPath = resolve("dist/cli/index.js")) {
   return {base, root, script, app, api, token};
 }
 describe("real CLI graphical workbench", () => {
+  it("independently inspects two Skills through the shared verifier without changing selection or history", async () => {
+    const { api, app, base, root } = await setup();
+    const other = join(base, "other");
+    await mkdir(other);
+    await writeFile(join(other, "SKILL.md"), "---\nname: other\ndescription: An independent check.\n---\n");
+    const expected = await api("operation");
+    const [first, second] = await Promise.all([api("inspect", { path: root }), api("inspect", { path: other })]);
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(first.data.summary.total).toBeGreaterThan(0);
+    expect(second.data.summary.total).toBeGreaterThan(0);
+    expect(Object.keys(first.data).sort()).toEqual(["exitCode", "summary"]);
+    expect((await api("inspect", { path: base })).status).toBe(400);
+    const denied = await fetch(app.url + "/api/inspect", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: root }),
+    });
+    expect(denied.status).toBe(403);
+    expect((await api("operation")).data).toEqual(expected.data);
+    expect((await api("history")).data.total).toBe(0);
+  });
+
   it("checks retained repair originals and restores only to a new copy before verifying it", async () => {
     const { api, base, root, script } = await setup();
     await api('select', { path: root, kind: 'skill' });
@@ -370,4 +391,73 @@ it("reads the current contract at verification start rather than pinning a prior
   expect((await api("select",{path:join(fixture,"artifacts"),kind:"artifacts",contract})).status).toBe(200);
   const contents=await readFile(contract,"utf8");await writeFile(contract,contents+"\n");
   const outcome=await api("verify");expect(outcome.status).toBe(200);expect(outcome.data.html).toContain("声明的检查已通过");expect((await api("history")).data.total).toBe(1);
+});
+
+it("previews installed conflicts, blocks stale edits and rescans after backed-up apply", async () => {
+  const base = await realpath(await mkdtemp(join(tmpdir(), "installed-gui-")));
+  const project = join(base, "project"), home = join(base, "simulated-user"), stateDir = join(base, "state");
+  const source = join(project, ".agents", "skills", "review");
+  const target = join(home, ".claude", "skills", "review");
+  await mkdir(source, {recursive:true}); await mkdir(target, {recursive:true});
+  const original = "---\nname: review\ndescription: Old synthetic copy.\n---\n";
+  const desired = "---\nname: review\ndescription: Retained synthetic copy.\n---\n";
+  await writeFile(join(source,"SKILL.md"),desired);
+  await writeFile(join(target,"SKILL.md"),original);
+  const app=await startWorkbench({port:0,stateDir,installedHome:home});running.push(app);
+  const html=await (await fetch(app.url)).text();
+  const token=html.match(/name="client" content="([a-f0-9]+)"/)![1];
+  const send=async (action:string,body:object)=>{
+    const response=await fetch(app.url+"/api/installed/"+action,{method:"POST",
+      headers:{"Content-Type":"application/json","X-SkillSync-Client":token},body:JSON.stringify(body)});
+    return {status:response.status,data:await response.json()};
+  };
+  const preview=async()=>{
+    const inventory=await send("scan",{path:project});
+    expect(inventory.status).toBe(200);
+    const copies=inventory.data.groups[0].copies;
+    const planned=await send("preview",{source:copies.find((copy:{scope:string})=>copy.scope==="project").id,
+      target:copies.find((copy:{scope:string})=>copy.scope==="user").id});
+    expect(planned.status).toBe(200);
+    expect(planned.data.after).toBe(desired);
+    return planned.data.id;
+  };
+  const old=await preview();
+  await writeFile(join(target,"SKILL.md"),original+"Manual edit.\n");
+  expect((await send("apply",{id:old,confirm:true})).status).toBe(400);
+  expect(await readFile(join(target,"SKILL.md"),"utf8")).toContain("Manual edit.");
+  const next=await preview();
+  const repaired=await send("apply",{id:next,confirm:true});
+  expect(repaired.status).toBe(200);
+  expect(repaired.data.applied).toBe(true);
+  expect(repaired.data.rechecked).toBe(true);
+  expect(await readFile(join(target,"SKILL.md"),"utf8")).toBe(desired);
+  expect(await readdir(join(stateDir,"repair-backups"))).toHaveLength(1);
+  const checked=await send("backup",{id:repaired.data.recoveryId});
+  expect(checked.status).toBe(200);
+  const restored=await fetch(app.url+"/api/repair/restore",{method:"POST",
+    headers:{"Content-Type":"application/json","X-SkillSync-Client":token},
+    body:JSON.stringify({token:checked.data.token,confirm:true})});
+  expect(restored.status).toBe(200);
+  const recovered=await restored.json();
+  expect(recovered.originalFingerprintConfirmed).toBe(true);
+  expect(await readFile(join(recovered.path,"SKILL.md"),"utf8")).toBe(original+"Manual edit.\n");
+  expect(await readFile(join(target,"SKILL.md"),"utf8")).toBe(desired);
+
+  await mkdir(join(source,"scripts")); await mkdir(join(target,"scripts"));
+  await writeFile(join(source,"scripts","source.txt"),"source resource");
+  await writeFile(join(target,"scripts","target.txt"),"target resource");
+  await writeFile(join(source,"scripts","changed.txt"),"new");
+  await writeFile(join(target,"scripts","changed.txt"),"old");
+  await symlink("changed.txt",join(target,"scripts","pointer.txt"));
+  const mixed=await send("scan",{path:project});
+  const options=mixed.data.groups[0].copies;
+  const difference=await send("preview",{source:options.find((copy:{scope:string})=>copy.scope==="project").id,
+    target:options.find((copy:{scope:string})=>copy.scope==="user").id});
+  expect(difference.data.canApply).toBe(false);
+  expect(difference.data.differences).toEqual([
+    {path:"scripts/changed.txt",kind:"changed"},{path:"scripts/pointer.txt",kind:"link"},
+    {path:"scripts/source.txt",kind:"source_only"},{path:"scripts/target.txt",kind:"target_only"},
+  ]);
+  expect((await send("apply",{id:difference.data.id,confirm:true})).status).toBe(400);
+
 });
