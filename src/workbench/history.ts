@@ -78,6 +78,7 @@ export class WorkbenchHistory {
     if (dataFile) await publish(dataFile, output!);
     // Failed staging/output remains discoverable and is never counted as completed.
     await publish(`${id}-history.json`, index);
+    this.listing = undefined;
     return record;
   }
   private async metadata(id:unknown) {
@@ -91,6 +92,24 @@ export class WorkbenchHistory {
     const parsed=filtersSchema.safeParse(filters);
     if(!parsed.success)throw new WorkbenchStateError("历史筛选条件无效，请使用目录名、任务类型和退出码 0–4。");
     const {query,kind,exitCode}=parsed.data;
+    const {summaries,unavailable,recovery,capacity}=await this.historySnapshot();
+    const matches=summaries.filter(row=>(!query||row.label.toLowerCase().includes(query))
+      &&(!kind||row.kind===kind)&&(exitCode===undefined||row.exitCode===exitCode));
+    return {items:matches.slice(offset,offset+12),total:matches.length,offset,unavailable,recovery,capacity};
+  }
+
+  private listing: Promise<Awaited<ReturnType<WorkbenchHistory['scanHistory']>>> | undefined;
+
+  private historySnapshot() {
+    if (this.listing) return this.listing;
+    const flight = this.scanHistory();
+    this.listing = flight;
+    const release = () => { if (this.listing === flight) this.listing = undefined; };
+    void flight.then(release, release);
+    return flight;
+  }
+
+  private async scanHistory() {
     const {entries,bytes}=await this.entries();
     const rows:HistoryRecord[]=[]; const incomplete = new Set<string>();
     const names = new Set(entries.map(entry => entry.name));
@@ -112,10 +131,7 @@ export class WorkbenchHistory {
     rows.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||b.id.localeCompare(a.id));
     const summaries=rows.map(({id,createdAt,kind,selection,exitCode,baselineId,parentId})=>
       ({id,createdAt,kind,label:selection.path.split(/[\\/]/).filter(Boolean).at(-1)??"",exitCode,baselineId,parentId}));
-    const matches=summaries.filter(row=>(!query||row.label.toLowerCase().includes(query))
-      &&(!kind||row.kind===kind)&&(exitCode===undefined||row.exitCode===exitCode));
-    return {items:matches.slice(offset,offset+12),total:matches.length,offset,unavailable,recovery,
-      capacity:{files:entries.length,bytes,maxFiles:MAX_FILES,maxBytes:MAX_STATE}};
+    return {summaries,unavailable,recovery,capacity:{files:entries.length,bytes,maxFiles:MAX_FILES,maxBytes:MAX_STATE}};
   }
   async read(id:unknown) {
     await this.entries();

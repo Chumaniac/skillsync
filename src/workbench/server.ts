@@ -42,6 +42,7 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
   await mkdir(stateDir, { recursive: true, mode: 0o700 });
   if ((await lstat(stateDir)).isSymbolicLink() || await realpath(stateDir) !== stateDir) throw new Error("State directory must be a real directory.");
   await chmod(stateDir, 0o700);
+  let activeHistoryReads = 0;
   const history = new WorkbenchHistory(stateDir, identity(await lstat(stateDir)));
   const recovery=new RepairRecovery(stateDir,identity(await lstat(stateDir)),history);
   const nonce = randomBytes(32).toString("hex");
@@ -146,9 +147,20 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
         return send(res,200,{schema:"skillsync.local-export/v1",recordId:record.id,createdAt:record.createdAt,report:parseStrictJson(output),scope:"本机已存核验，不执行 Skill，不认证作者"});
       }
       // Listing is bounded and read-only; it must not acquire or reset the CLI operation lock.
-      if (req.url === "/api/history") return send(res,200,await history.list(input.offset===undefined?0:Number(input.offset),{
-        query:input.query??"",kind:input.kind,exitCode:input.exitCode,
-      }));
+      if (req.url === "/api/history") {
+        if (activeHistoryReads >= 24) {
+          res.setHeader("Retry-After", "1");
+          return send(res,503,{error:"历史读取暂时繁忙，请稍后重试。"});
+        }
+        activeHistoryReads++;
+        try {
+          return send(res,200,await history.list(input.offset===undefined?0:Number(input.offset),{
+            query:input.query??"",kind:input.kind,exitCode:input.exitCode,
+          }));
+        } finally {
+          activeHistoryReads--;
+        }
+      }
       if(req.url==="/api/history/compare"){
         if(comparingHistory)return send(res,409,{error:"已有历史对照读取中，请稍后重试。"});
         comparingHistory=true;
@@ -346,7 +358,7 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
       }
     } catch (error) { send(res, 400, {...(requestedOperation?{operationId:requestedOperation.id}:{}),error: cancelled ? "核验已取消，先检查可能保留的输出，再决定后续操作。" : error instanceof WorkbenchStateError ? error.message : error instanceof BatchAcceptanceError ? error.message : error instanceof Error && "code" in error && error.code === "ENOENT" ? "目录或文件不存在，请重新选择或检查历史材料。" : "操作失败，请检查所选目录和验收清单后重新核验。"}); }
   });
-  server.requestTimeout = 130_000; server.headersTimeout = 10_000; server.maxConnections = 8;
+  server.requestTimeout = 130_000; server.headersTimeout = 10_000; server.maxConnections = 32;
   await new Promise<void>((accept, reject) => { server.once("error", reject); server.listen(options.port ?? 14986, "127.0.0.1", accept); });
   const address = server.address(); if (!address || typeof address === "string") throw new Error("No local address");
   origin = `http://127.0.0.1:${address.port}`;
