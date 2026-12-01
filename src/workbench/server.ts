@@ -22,6 +22,7 @@ import { compareArtifactReports, parseArtifactReport } from "../domain/artifact-
 import {previewAcceptancePlan,inspectAcceptancePackage,batchSummary} from "../cli/commands/batch.js";
 import {renderBatchHtml} from "../reporters/batch-html.js";
 import {BatchAcceptanceError} from "../domain/batch-report.js";
+import {InstalledSkills} from "./installed-skills.js";
 import {RepairRecovery} from "./repair-recovery.js";
 
 const identity = (s: {dev: number; ino: number}) => `${s.dev}:${s.ino}`;
@@ -29,7 +30,7 @@ const inside = (root: string, target: string) => { const r = relative(root, targ
 const describePlan = (value:ActionPlan) => [...value.changes.map(c => `${c.path} · ${c.safety} · ${c.modeBefore?.toString(8) ?? "内容"} → ${c.modeAfter?.toString(8) ?? "内容"}`), ...value.manualSteps.map(s => `人工处理：${s.title}\n${s.steps.join("\n")}`)].join("\n\n") || "没有可自动应用的变更。";
 const preview = (text:string) => `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'"><pre>${text.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]!))}</pre>`;
 
-const operationKinds = {"/api/repair/list":"repair_list","/api/repair/check":"repair_check","/api/repair/restore":"repair_restore","/api/repair/verify":"repair_verify","/api/choose":"choose","/api/select":"select","/api/verify":"verify","/api/plan":"plan","/api/apply":"apply","/api/batch/preview":"batch_preview","/api/batch/run":"batch_run","/api/batch/open":"batch_open","/api/history/open":"history_open","/api/history/export":"history_export"} as const;
+const operationKinds = {"/api/installed/scan":"installed_scan","/api/installed/preview":"installed_preview","/api/installed/apply":"installed_apply","/api/repair/list":"repair_list","/api/repair/check":"repair_check","/api/repair/restore":"repair_restore","/api/repair/verify":"repair_verify","/api/choose":"choose","/api/select":"select","/api/verify":"verify","/api/plan":"plan","/api/apply":"apply","/api/batch/preview":"batch_preview","/api/batch/run":"batch_run","/api/batch/open":"batch_open","/api/history/open":"history_open","/api/history/export":"history_export"} as const;
 type OperationKind = typeof operationKinds[keyof typeof operationKinds];
 type OperationOutcome = "completed"|"failed"|"cancelled"|"unconfirmed";
 type ActiveOperation = {id:string;kind:OperationKind;phase:"preparing"|"running"|"finalizing";startedAt:number;submitted:boolean;historyId?:string;outcome?:OperationOutcome};
@@ -37,13 +38,14 @@ type LastOperation = {id:string;kind:OperationKind;startedAt:number;finishedAt:n
 const operationId = (value:unknown):value is string => typeof value==="string" && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 
 /** One loopback client, one bounded CLI process. No shell or Skill execution API. */
-export async function startWorkbench(options: { port?: number; stateDir: string; cliPath?: string; timeoutMs?: number }) {
+export async function startWorkbench(options: { port?: number; stateDir: string; cliPath?: string; timeoutMs?: number; installedHome?: string }) {
   const stateDir = resolve(options.stateDir);
   await mkdir(stateDir, { recursive: true, mode: 0o700 });
   if ((await lstat(stateDir)).isSymbolicLink() || await realpath(stateDir) !== stateDir) throw new Error("State directory must be a real directory.");
   await chmod(stateDir, 0o700);
   let activeHistoryReads = 0;
   const history = new WorkbenchHistory(stateDir, identity(await lstat(stateDir)));
+  const installed=new InstalledSkills(stateDir,options.installedHome);
   const recovery=new RepairRecovery(stateDir,identity(await lstat(stateDir)),history);
   const nonce = randomBytes(32).toString("hex");
   const cliPath = options.cliPath ?? fileURLToPath(new URL("../cli/index.js", import.meta.url));
@@ -182,6 +184,12 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
       requestedOperation=owned;currentOperation=owned;busy=true;cancelled=false;
       const respond=(code:number,value:unknown)=>{owned.outcome=code<400?"completed":"failed";return send(res,code,{...(value as Record<string,unknown>),operationId:owned.id});};
       try {
+        if (req.url === "/api/installed/scan") return respond(200, await installed.scan(input.path));
+        if (req.url === "/api/installed/preview") return respond(200, await installed.preview(input.source, input.target));
+        if (req.url === "/api/installed/apply") {
+          applying = true;
+          return respond(200, await installed.apply(input.id, input.confirm, () => { owned.phase = "running"; owned.submitted = true; }));
+        }
         if (req.url === "/api/choose") {
           if (process.platform !== "darwin") throw new Error("请在路径框中输入目录或合同的完整路径。");
           const script = input.file === true ? 'POSIX path of (choose file with prompt "选择核验清单、计划或复核包")' : 'POSIX path of (choose folder with prompt "选择核验目录")';
@@ -348,7 +356,7 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
         }
         return respond( 404, {error: "未知操作。"});
       } catch(error) {
-        owned.outcome=owned.submitted&&["apply","batch_run","repair_restore"].includes(owned.kind)?"unconfirmed":cancelled?"cancelled":"failed";
+        owned.outcome=owned.submitted&&["apply","batch_run","repair_restore","installed_apply"].includes(owned.kind)?"unconfirmed":cancelled?"cancelled":"failed";
         throw error;
       } finally {
         if(cancelKiller){clearTimeout(cancelKiller);cancelKiller=undefined;}

@@ -60,11 +60,10 @@ export function toScanReport(inventory: Inventory): ScanReport {
   };
 }
 
-async function installedTargets(): Promise<ScanTarget[]> {
+export async function installedTargets(project = process.cwd(), home = homedir()): Promise<ScanTarget[]> {
   const profiles = await loadCapabilityProfiles();
-  const home = homedir();
   return profiles.flatMap(profile => [
-    { name: profile.id + ":project", path: resolve(profile.projectPath), scope: "project", profileId: profile.id },
+    { name: profile.id + ":project", path: resolve(project, profile.projectPath), scope: "project", profileId: profile.id },
     { name: profile.id + ":user", path: resolve(home, profile.userPath.replace(/^~\//, "")), scope: "user", profileId: profile.id },
   ]);
 }

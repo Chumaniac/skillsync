@@ -371,3 +371,44 @@ it("reads the current contract at verification start rather than pinning a prior
   const contents=await readFile(contract,"utf8");await writeFile(contract,contents+"\n");
   const outcome=await api("verify");expect(outcome.status).toBe(200);expect(outcome.data.html).toContain("声明的检查已通过");expect((await api("history")).data.total).toBe(1);
 });
+
+it("previews installed conflicts, blocks stale edits and rescans after backed-up apply", async () => {
+  const base = await realpath(await mkdtemp(join(tmpdir(), "installed-gui-")));
+  const project = join(base, "project"), home = join(base, "simulated-user"), stateDir = join(base, "state");
+  const source = join(project, ".agents", "skills", "review");
+  const target = join(home, ".claude", "skills", "review");
+  await mkdir(source, {recursive:true}); await mkdir(target, {recursive:true});
+  const original = "---\nname: review\ndescription: Old synthetic copy.\n---\n";
+  const desired = "---\nname: review\ndescription: Retained synthetic copy.\n---\n";
+  await writeFile(join(source,"SKILL.md"),desired);
+  await writeFile(join(target,"SKILL.md"),original);
+  const app=await startWorkbench({port:0,stateDir,installedHome:home});running.push(app);
+  const html=await (await fetch(app.url)).text();
+  const token=html.match(/name="client" content="([a-f0-9]+)"/)![1];
+  const send=async (action:string,body:object)=>{
+    const response=await fetch(app.url+"/api/installed/"+action,{method:"POST",
+      headers:{"Content-Type":"application/json","X-SkillSync-Client":token},body:JSON.stringify(body)});
+    return {status:response.status,data:await response.json()};
+  };
+  const preview=async()=>{
+    const inventory=await send("scan",{path:project});
+    expect(inventory.status).toBe(200);
+    const copies=inventory.data.groups[0].copies;
+    const planned=await send("preview",{source:copies.find((copy:{scope:string})=>copy.scope==="project").id,
+      target:copies.find((copy:{scope:string})=>copy.scope==="user").id});
+    expect(planned.status).toBe(200);
+    expect(planned.data.after).toBe(desired);
+    return planned.data.id;
+  };
+  const old=await preview();
+  await writeFile(join(target,"SKILL.md"),original+"Manual edit.\n");
+  expect((await send("apply",{id:old,confirm:true})).status).toBe(400);
+  expect(await readFile(join(target,"SKILL.md"),"utf8")).toContain("Manual edit.");
+  const next=await preview();
+  const repaired=await send("apply",{id:next,confirm:true});
+  expect(repaired.status).toBe(200);
+  expect(repaired.data.applied).toBe(true);
+  expect(repaired.data.rechecked).toBe(true);
+  expect(await readFile(join(target,"SKILL.md"),"utf8")).toBe(desired);
+  expect(await readdir(join(stateDir,"repair-backups"))).toHaveLength(1);
+});
