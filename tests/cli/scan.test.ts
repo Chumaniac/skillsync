@@ -40,3 +40,18 @@ it("lets CI gate drift with consistent process and report status", async () => {
   expect(same.exitCode).toBe(0);
   expect(JSON.parse(same.stdout).exitCode).toBe(0);
 });
+
+it("shows the scope, documented priority and drift without exposing local paths", async () => {
+  const { scanInventory } = await import("../../src/domain/inventory");
+  const { renderScan, toScanReport } = await import("../../src/cli/commands/scan");
+  const inventory = await scanInventory([
+    { name: "claude-code:project", path: "fixtures/provenance/duplicate-a/skills", profileId: "claude-code", scope: "project" },
+    { name: "claude-code:user", path: "fixtures/provenance/duplicate-b/skills", profileId: "claude-code", scope: "user" },
+  ]);
+  const summary = renderScan(toScanReport(inventory), "text");
+  expect(summary).toContain("review · different content · runtime selection unverified");
+  expect(summary).toContain("claude-code · project");
+  expect(summary).toContain("claude-code · user");
+  expect(summary).toContain("user before project");
+  expect(summary).not.toContain(process.cwd());
+});

@@ -271,6 +271,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
   program
     .command("scan")
     .description("Inspect skill files without executing their instructions.")
+    .option("--installed", "Compare the project and user Skill roots for supported agents")
     .option("--path <paths...>", "Explicit Skill directory or directory containing Skills")
     .option("--follow-symlinks", "Follow only symlinks that remain inside the Skill root")
     .option("--fail-on-drift", "Exit 1 when duplicate Skill names have different content digests")
@@ -278,6 +279,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .action(async (options: ScanCliOptions) => {
       const report = await runScan({
         paths: options.path ?? [],
+        installed: options.installed,
         followSymlinks: options.followSymlinks,
       });
       if (options.failOnDrift) {
