@@ -2,7 +2,7 @@ import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { Stats } from "node:fs";
-import { chmod, lstat, mkdir, realpath } from "node:fs/promises";
+import { chmod, lstat, mkdir, readFile, realpath } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,6 +25,7 @@ import {BatchAcceptanceError} from "../domain/batch-report.js";
 import {scanInventory} from "../domain/inventory.js";
 import {InstalledSkills} from "./installed-skills.js";
 import {RepairRecovery} from "./repair-recovery.js";
+import { ParallelInspector } from "./parallel-inspector.js";
 
 const identity = (s: {dev: number; ino: number}) => `${s.dev}:${s.ino}`;
 const inside = (root: string, target: string) => { const r = relative(root, target); return !r || (!r.startsWith("..") && !isAbsolute(r)); };
@@ -48,6 +49,7 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
   const history = new WorkbenchHistory(stateDir, identity(await lstat(stateDir)));
   const installed=new InstalledSkills(stateDir,options.installedHome);
   const recovery=new RepairRecovery(stateDir,identity(await lstat(stateDir)),history);
+  const inspector = new ParallelInspector(stateDir, await realpath(homedir()));
   const nonce = randomBytes(32).toString("hex");
   const cliPath = options.cliPath ?? fileURLToPath(new URL("../cli/index.js", import.meta.url));
   let active: ChildProcess | undefined, busy = false, applying = false, cancelled = false;
@@ -122,6 +124,10 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
       if (req.url === "/health") return send(res, 200, {service: "skillsync-workbench", schema: 1});
       if (req.url === "/") return send(res, 200, workbenchPage(nonce), "text/html");
       if (req.url === "/app.js") return send(res, 200, workbenchScript, "text/javascript");
+      if (req.url === "/parallel-inspector.js") {
+        const script = await readFile(new URL("./parallel-inspector-ui.js", import.meta.url), "utf8").catch(() => undefined);
+        return script === undefined ? send(res, 404, {}) : send(res, 200, script, "text/javascript");
+      }
       if (req.url === "/style.css") return send(res, 200, workbenchStyle, "text/css");
       return send(res, 404, {});
     }
@@ -176,6 +182,12 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
         if(readingRecovery)return send(res,409,{error:'已有恢复状态查询中，请稍后再试。'});
         readingRecovery=true;
         try{const scope=await checkSelection();const value=await recovery.status(input.id,scope);if(selection!==scope)throw new WorkbenchStateError('当前选择已变化，请重新核对恢复材料。');return send(res,200,value);}finally{readingRecovery=false;}
+      }
+      if (req.url === "/api/inspect") {
+        const inspection = await inspector.inspect(input.path);
+        if (inspection) return send(res, 200, inspection);
+        res.setHeader("Retry-After", "1");
+        return send(res, 429, { error: "已有两个目录正在核验，请稍后重试。" });
       }
       if (busy) return send(res, 409, {error: "已有操作进行中，请查看后台状态。",code:"operation_busy"});
       const kind=operationKinds[req.url as keyof typeof operationKinds];

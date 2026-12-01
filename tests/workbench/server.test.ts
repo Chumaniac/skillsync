@@ -23,6 +23,27 @@ async function setup(cliPath = resolve("dist/cli/index.js")) {
   return {base, root, script, app, api, token};
 }
 describe("real CLI graphical workbench", () => {
+  it("independently inspects two Skills through the shared verifier without changing selection or history", async () => {
+    const { api, app, base, root } = await setup();
+    const other = join(base, "other");
+    await mkdir(other);
+    await writeFile(join(other, "SKILL.md"), "---\nname: other\ndescription: An independent check.\n---\n");
+    const expected = await api("operation");
+    const [first, second] = await Promise.all([api("inspect", { path: root }), api("inspect", { path: other })]);
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(first.data.summary.total).toBeGreaterThan(0);
+    expect(second.data.summary.total).toBeGreaterThan(0);
+    expect(Object.keys(first.data).sort()).toEqual(["exitCode", "summary"]);
+    expect((await api("inspect", { path: base })).status).toBe(400);
+    const denied = await fetch(app.url + "/api/inspect", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: root }),
+    });
+    expect(denied.status).toBe(403);
+    expect((await api("operation")).data).toEqual(expected.data);
+    expect((await api("history")).data.total).toBe(0);
+  });
+
   it("checks retained repair originals and restores only to a new copy before verifying it", async () => {
     const { api, base, root, script } = await setup();
     await api('select', { path: root, kind: 'skill' });
