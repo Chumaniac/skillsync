@@ -39,7 +39,13 @@ export function parseSkillDocument(content: string): ParseSkillDocumentResult {
   }
 
   const openingEnd = opening[0].length;
-  const closing = /^---[ \t]*(?:\r?\n|$)/m.exec(content.slice(openingEnd));
+  // Only LF and CRLF end a line here, as for the opening delimiter. The multiline flag would
+  // also break lines at U+2028, U+2029 and a bare CR, and cut the frontmatter short inside a value.
+  const closingLine = /(^|\n)---[ \t]*(?:\r?\n|$|(?=\r$))/.exec(content.slice(openingEnd));
+  const closing = closingLine && {
+    index: closingLine.index + closingLine[1]!.length,
+    0: closingLine[0].slice(closingLine[1]!.length),
+  };
   if (!closing) {
     return {
       ok: false,

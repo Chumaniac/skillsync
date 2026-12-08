@@ -15,7 +15,7 @@ Inspect local Skill folders and declared artifact deliveries. Review provenance,
 
 [![SkillSync locating a duplicate field in a sample Skill document](docs/preview/online.png)](https://chumaniac.github.io/skillsync/)
 
-The browser checker parses a pasted `SKILL.md`. Folder, permission and artifact checks use the command line.
+The browser checker parses a pasted `SKILL.md`. Folder, permission and artifact checks use the command line. The page follows the system light or dark appearance, with a switch in the header; Ctrl/⌘ + Enter runs the check.
 
 [![A terminal cloning SkillSync, building it and verifying the sample Skill](https://raw.githubusercontent.com/Chumaniac/skillsync/main/docs/assets/verify-demo.svg)](https://github.com/Chumaniac/skillsync/blob/main/docs/assets/verify-demo.svg)
 
