@@ -38,8 +38,8 @@ describe("parseSkillDocument", () => {
     const missingOpening = parseSkillDocument("name: review\n---\nbody");
     const missingClosing = parseSkillDocument("---\nname: review\nbody");
 
-    expect(missingOpening.ok).toBe(false);
-    expect(missingClosing.ok).toBe(false);
+    expect(missingOpening).toMatchObject({ ok: false, kind: "opening", location: { line: 1, column: 1 } });
+    expect(missingClosing).toMatchObject({ ok: false, kind: "closing", location: { line: 3, column: 5 } });
   });
 
   it("rejects invalid YAML, duplicate keys, and non-mapping frontmatter", () => {
@@ -48,7 +48,7 @@ describe("parseSkillDocument", () => {
     const nonMapping = parseSkillDocument("---\n- review\n---\nbody");
 
     expect(invalidYaml.ok).toBe(false);
-    expect(duplicateKeys.ok).toBe(false);
-    expect(nonMapping.ok).toBe(false);
+    expect(duplicateKeys).toMatchObject({ ok: false, kind: "yaml", yamlCode: "DUPLICATE_KEY", location: { line: 3, column: 1 } });
+    expect(nonMapping).toMatchObject({ ok: false, kind: "mapping" });
   });
 });

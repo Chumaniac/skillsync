@@ -1,4 +1,21 @@
-import { parseSkillDocument } from "../src/domain/frontmatter";
+import { parseSkillDocument, type ParseSkillDocumentResult } from "../src/domain/frontmatter";
+
+function repairInstruction(failure: Extract<ParseSkillDocumentResult, {ok: false}>): string {
+  switch (failure.kind) {
+    case "opening": return "在文档第一行单独写 ---，然后填写名称和描述。";
+    case "closing": return "在最后一个文档头字段与正文之间另起一行写 ---。定位会移到文末，方便核对边界。";
+    case "mapping": return "将文档头写成键值对，例如 name: inventory-check。不要以列表项开头。";
+    case "yaml":
+      switch (failure.yamlCode) {
+        case "DUPLICATE_KEY": return "同一层级的字段重复。保留需要的一项，删除重复项或改成不同字段名。";
+        case "TAB_AS_INDENT":
+        case "BAD_INDENT": return "检查这一行及前一行的缩进。同级键用相同数量的空格，不要用 Tab。";
+        case "MISSING_CHAR": return "检查定位处附近缺失的引号、冒号或列表括号，再重新检查。";
+        case "BAD_DQ_ESCAPE": return "检查双引号内的反斜杠转义，或用单引号保留原样。";
+        default: return "检查定位处附近的冒号、引号和缩进，再重新检查。";
+      }
+  }
+}
 // A script failure is said on the page instead of leaving controls that silently do nothing.
 const showPageError = () => { document.querySelector<HTMLElement>("#page-error")!.hidden = false; };
 window.addEventListener("error", showPageError);
@@ -75,18 +92,20 @@ function check() {
     status.textContent = "无法解析文档";
     errorLocation = parsed.location;
     if (errorLocation) {
-      message.textContent = "第 " + errorLocation.line + " 行，第 " + errorLocation.column + " 列。" + parsed.error;
+      message.textContent = "第 " + errorLocation.line + " 行，第 " + errorLocation.column + " 列。" + repairInstruction(parsed);
       locate.hidden = false;
     } else {
-      message.textContent = parsed.error;
+      message.textContent = repairInstruction(parsed);
     }
     return;
   }
-  setState("valid");
-  status.textContent = "文档可解析";
   const {frontmatter, body} = parsed.value;
   const missing = ["name","description"].filter(key => typeof frontmatter[key] !== "string" || !frontmatter[key].trim());
-  message.textContent = missing.length ? "请补充文本字段 " + missing.join("、") : "名称与描述均已填写。";
+  setState(missing.length ? "error" : "valid");
+  status.textContent = missing.length ? "必要字段需要修正" : "网页检查通过";
+  message.textContent = missing.length
+    ? "请在两行 --- 之间填写非空文本字段 " + missing.join("、") + "。每个字段单独一行，例如 description: 核对库存。"
+    : "YAML 文档头可解析，名称与描述均已填写。";
   const values = Object.entries(frontmatter).map(([key,value]) => [key, typeof value === "string" ? value : "（结构化字段）"]);
   values.push(["正文", [...body.trim()].length + " 个字符"]);
   for (const [key,value] of values) {
