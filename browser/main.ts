@@ -55,7 +55,7 @@ input.addEventListener("beforeinput", event => {
 function clear() {
   setState("idle"); updateMeta();
   resetLocation();
-  status.textContent = "等待检查";
+  status.textContent = "";
   message.textContent = "文档已更新，请重新检查。";
   fields.replaceChildren();
 }
@@ -102,6 +102,3 @@ document.querySelector("#example")!.addEventListener("click", () => {
   clear();
   input.focus();
 });
-
-document.querySelector('#guide-example')!.addEventListener('click', () => document.querySelector<HTMLButtonElement>('#example')!.click());
-document.querySelector('#guide-check')!.addEventListener('click', inspect);
