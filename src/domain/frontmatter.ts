@@ -7,7 +7,13 @@ export type ParsedSkillDocument = {
 };
 
 type DocumentLocation = { start: number; end: number; line: number; column: number };
-type DocumentFailure = { ok: false; error: string; location?: DocumentLocation };
+type DocumentFailure = {
+  ok: false;
+  kind: "opening" | "closing" | "mapping" | "yaml";
+  yamlCode?: YAMLParseError["code"];
+  error: string;
+  location?: DocumentLocation;
+};
 
 function documentLocation(text: string, start: number, end = start): DocumentLocation {
   const lines = text.slice(0, start).split("\n");
@@ -33,6 +39,7 @@ export function parseSkillDocument(content: string): ParseSkillDocumentResult {
   if (!opening) {
     return {
       ok: false,
+      kind: "opening",
       location: documentLocation(content, 0),
       error: "Skill document must start with a YAML frontmatter delimiter.",
     };
@@ -49,6 +56,7 @@ export function parseSkillDocument(content: string): ParseSkillDocumentResult {
   if (!closing) {
     return {
       ok: false,
+      kind: "closing",
       location: documentLocation(content, content.length),
       error: "Skill frontmatter closing delimiter is missing.",
     };
@@ -68,6 +76,8 @@ export function parseSkillDocument(content: string): ParseSkillDocumentResult {
     return {
       ...(location && { location }),
       ok: false,
+      kind: "yaml",
+      ...(error instanceof YAMLParseError && { yamlCode: error.code }),
       error: `Invalid YAML frontmatter: ${parserError(error)}`,
     };
   }
@@ -79,6 +89,7 @@ export function parseSkillDocument(content: string): ParseSkillDocumentResult {
   if (typeof parsed !== "object" || Array.isArray(parsed)) {
     return {
       ok: false,
+      kind: "mapping",
       error: "Skill frontmatter must be a YAML mapping.",
       location: documentLocation(content, openingEnd, yamlEnd),
     };
