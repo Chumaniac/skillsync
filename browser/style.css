@@ -50,6 +50,8 @@ button.secondary:hover{border-color:var(--control-line);background:var(--hover);
 .result-panel[data-state=error] .result-indicator{background:var(--error)}
 .result-panel[data-state=error]>strong{color:var(--error-ink)}
 .result-panel[data-state=valid] .result-indicator{background:var(--valid)}
+.result-panel[data-state=valid] #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#message:empty{display:none}
 dl{margin:0 24px 24px}
 dt{padding-top:16px;border-top:1px solid var(--line);font:12px var(--mono);color:var(--muted)}
 dd{margin:4px 0 16px;overflow-wrap:anywhere}
