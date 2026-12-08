@@ -3,20 +3,19 @@ import { parseSkillDocument, type ParseSkillDocumentResult } from "../src/domain
 function repairInstruction(failure: Extract<ParseSkillDocumentResult, {ok: false}>): string {
   switch (failure.kind) {
     case "opening": return "在文档第一行单独写 ---，然后填写名称和描述。";
-    case "closing": return "在最后一个文档头字段与正文之间另起一行写 ---。定位会移到文末，方便核对边界。";
-    case "mapping": return "将文档头写成键值对，例如 name: inventory-check。不要以列表项开头。";
+    case "closing": return "在必填项与正文之间，另起一行写 ---。";
+    case "mapping": return "每行写一个字段，例如 name: inventory-check。";
     case "yaml":
       switch (failure.yamlCode) {
-        case "DUPLICATE_KEY": return "同一层级的字段重复。保留需要的一项，删除重复项或改成不同字段名。";
+        case "DUPLICATE_KEY": return "字段重复。请删除重复项或改名。";
         case "TAB_AS_INDENT":
-        case "BAD_INDENT": return "检查这一行及前一行的缩进。同级键用相同数量的空格，不要用 Tab。";
-        case "MISSING_CHAR": return "检查定位处附近缺失的引号、冒号或列表括号，再重新检查。";
-        case "BAD_DQ_ESCAPE": return "检查双引号内的反斜杠转义，或用单引号保留原样。";
-        default: return "检查定位处附近的冒号、引号和缩进，再重新检查。";
+        case "BAD_INDENT": return "请用空格缩进，同级字段对齐。";
+        case "MISSING_CHAR": return "请检查附近是否少了引号、冒号或括号。";
+        case "BAD_DQ_ESCAPE": return "请检查双引号内的反斜杠，或改用单引号。";
+        default: return "请检查附近的冒号、引号和缩进。";
       }
   }
 }
-// A script failure is said on the page instead of leaving controls that silently do nothing.
 const showPageError = () => { document.querySelector<HTMLElement>("#page-error")!.hidden = false; };
 window.addEventListener("error", showPageError);
 window.addEventListener("unhandledrejection", showPageError);
@@ -26,7 +25,6 @@ const message = document.querySelector<HTMLElement>("#message")!;
 const locate = document.querySelector<HTMLButtonElement>("#locate")!;
 let errorLocation: {start: number; end: number; line: number; column: number} | undefined;
 function setState(value: string) { document.querySelector<HTMLElement>(".result-panel")!.dataset.state = value; }
-function updateMeta() { document.querySelector("#document-meta")!.textContent = input.value.split("\n").length + " 行 · " + new TextEncoder().encode(input.value).length + " B"; }
 function resetLocation() {
   errorLocation = undefined;
   locate.hidden = true;
@@ -35,7 +33,7 @@ locate.addEventListener("click", () => {
   if (!errorLocation) return;
   input.focus();
   input.setSelectionRange(errorLocation.start, errorLocation.end);
-  // WebKit can move the selection without scrolling a wrapped textarea.
+  // Keep the selection in view when the text wraps.
   const measure = input.cloneNode(false) as HTMLTextAreaElement;
   measure.removeAttribute("id");
   measure.className = "diagnostic-measure";
@@ -74,10 +72,10 @@ input.addEventListener("beforeinput", event => {
   if (event.cancelable && event.inputType.startsWith("insert")) checkInsertion(event, event.data);
 });
 function clear() {
-  setState("idle"); updateMeta();
+  setState("idle");
   resetLocation();
   status.textContent = "";
-  message.textContent = "文档已更新，请重新检查。";
+  message.textContent = "待检查";
   fields.replaceChildren();
 }
 function check() {
@@ -102,19 +100,18 @@ function check() {
   const {frontmatter, body} = parsed.value;
   const missing = ["name","description"].filter(key => typeof frontmatter[key] !== "string" || !frontmatter[key].trim());
   setState(missing.length ? "error" : "valid");
-  status.textContent = missing.length ? "必要字段需要修正" : "网页检查通过";
+  status.textContent = missing.length ? "缺少必填内容" : "检查通过";
   message.textContent = missing.length
-    ? "请在两行 --- 之间填写非空文本字段 " + missing.join("、") + "。每个字段单独一行，例如 description: 核对库存。"
-    : "YAML 文档头可解析，名称与描述均已填写。";
-  const values = Object.entries(frontmatter).map(([key,value]) => [key, typeof value === "string" ? value : "（结构化字段）"]);
-  values.push(["正文", [...body.trim()].length + " 个字符"]);
+    ? "请在两行 --- 之间填写 " + missing.join("、") + "。每个字段单独一行。"
+    : "";
+  const values = Object.entries(frontmatter).flatMap(([key,value]) => typeof value === "string" ? [[key,value]] : []);
+  values.push(["正文", [...body.trim()].length + " 字"]);
   for (const [key,value] of values) {
     const term = document.createElement("dt"), detail = document.createElement("dd");
     term.textContent = key; detail.textContent = value; fields.append(term,detail);
   }
 }
 input.value = example;
-updateMeta();
 input.addEventListener("input",clear);
 function inspect() { check(); document.getElementById("result-heading")!.focus(); }
 document.querySelector("#check")!.addEventListener("click", inspect);

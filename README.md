@@ -12,6 +12,8 @@
 
 [![SkillSync 网页检查器：标出示例文档里重复的字段，并可定位到原文](docs/preview/online.png)](https://chumaniac.github.io/skillsync/)
 
+网页检查文档格式和必填项。用本机工具检查来源、权限和文件。
+
 ## 快速开始
 
 需要 Node.js 20 或更高版本，不需要 API Key 或环境变量。下面的命令在自带的示例目录上做一次只读检查：
