@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Shorten the online document check page: a one-line introduction, and no first-use guide, size hint or scope note. The 24 KiB limit is reported when a document exceeds it.
+
 ## 0.4.1 - 2026-11-16
 
 - Update the schema validator and build/test dependencies to patched releases. Keep the CLI Node20 floor while using Node24 for development and CI. Scope the temporary minimatch override to typescript-estree.
