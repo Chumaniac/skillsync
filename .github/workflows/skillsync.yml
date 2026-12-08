@@ -28,9 +28,6 @@ on:
       - ".gitattributes"
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/pull_request_template.md"
-      - "SkillSync-Complete-Design.md"
-      - "MVP-Implementation-Plan.md"
-      - "Competitive-Research-and-Design-Rationale.md"
       - "docs/**"
       - "config/**"
       - "profiles/**"
@@ -93,7 +90,7 @@ jobs:
             -e 'sk-[A-Za-z0-9]{20,}' \
             -e 'gh[pousr]_[A-Za-z0-9]{20,}' \
             -e 'AKIA[0-9A-Z]{12,}' \
-            -e 'BEGIN [A-Z ]*PRIVATE KEY' -- . ':(exclude)docs/superpowers/**'; then
+            -e 'BEGIN [A-Z ]*PRIVATE KEY' -- .; then
             echo "Public-tree hygiene check found a personal path or secret-like value."
             exit 1
           fi

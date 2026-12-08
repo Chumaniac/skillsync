@@ -14,11 +14,8 @@ describe("release documentation", () => {
     const adapter = await readFile("docs/provider-adapter.md", "utf8");
     const egress = await readFile("docs/egress-contract.md", "utf8");
     const remote = await readFile("docs/remote-lifecycle.md", "utf8");
-    const dogfood = await readFile("docs/dogfood-2026-08-05.md", "utf8");
     const review = await readFile("docs/security-review-egress-provider-runtime.md", "utf8");
     const rollout = await readFile("docs/rollout-egress-provider-runtime.md", "utf8");
-    const runtime = await readFile("docs/superpowers/specs/2026-08-05-egress-provider-runtime-design.md", "utf8");
-    const readiness = await readFile("docs/release-readiness-2026-08-05.md", "utf8");
     const activationGate = await readFile("docs/runtime-activation-gate.md", "utf8");
     const credentialContract = await readFile("docs/credential-contract.md", "utf8");
     const ci = await readFile("docs/ci.md", "utf8");
@@ -67,9 +64,6 @@ describe("release documentation", () => {
     expect(terminalDemo).not.toContain("@chumanic/skillsync@0.1.4");
     expect(readme).toContain("does not execute Skill scripts");
     expect(readme).toContain("does not read credentials");
-    expect(readme).not.toContain("## Documentation index");
-    expect(readme).not.toContain("## Recommended reading order");
-    expect(readme).not.toContain("Local release-candidate validation");
     expect(existsSync("docs/assets/verify-demo.svg")).toBe(true);
     expect(statSync("docs/assets/verify-demo.svg").size).toBeGreaterThan(1_000);
     expect(security).toContain("not a security certification");
@@ -88,8 +82,6 @@ describe("release documentation", () => {
     expect(provenance).toContain("runner.signature-verification-unavailable");
     expect(adapter).toContain("explicit-short-lived");
     expect(adapter).toContain("external immutable image reference and an external identity policy");
-    expect(runtime).toContain("allowlist");
-    expect(runtime).toContain("credentials");
     expect(egress).toContain("allowlist");
     expect(egress).toContain("does not open sockets");
     expect(remote).toContain("cleaned");
@@ -97,15 +89,10 @@ describe("release documentation", () => {
     expect(remote).toContain("cleanup_proof");
     expect(remote).toContain("Ed25519");
     expect(remote).toContain("trusted Worker-key map");
-    expect(dogfood).toContain("genkoy-component-splitter");
-    expect(dogfood).toContain("rewrite them automatically");
     expect(review).toContain("Offline contract hardening complete");
     expect(review).toContain("retry contract missing");
     expect(rollout).toContain("Immediate rollback triggers");
     expect(rollout).toContain("direct network access");
-    expect(readiness).toContain("Local release candidate status");
-    expect(readiness).toContain("independent security review");
-    expect(readiness).toContain("Docker daemon remains unavailable");
     expect(activationGate).toContain("provider-credentials");
     expect(activationGate).toContain("does not open sockets");
     expect(activationGate).toContain("runtime-activation-boundary");
@@ -136,9 +123,6 @@ describe("release documentation", () => {
     expect(releaseWorkflow).not.toContain("continue-on-error");
     expect(repositoryWorkflow).toContain("git grep -nE");
     expect(repositoryWorkflow).not.toContain("rg -n");
-    expect(repositoryWorkflow).toContain("SkillSync-Complete-Design.md");
-    expect(repositoryWorkflow).toContain("Competitive-Research-and-Design-Rationale.md");
-    expect(repositoryWorkflow).toContain("MVP-Implementation-Plan.md");
     expect(githubTemplate).toContain("@chumanic/skillsync@0.1.0");
     expect(preCommitTemplate).toContain("@chumanic/skillsync@0.1.0");
     expect(ci).toContain("@chumanic/skillsync@0.1.0");
