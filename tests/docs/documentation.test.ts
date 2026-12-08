@@ -9,7 +9,7 @@ describe("community installation documentation", () => {
     expect(readme).toContain("npm run build");
     expect(readme).toContain("只读检查");
     expect(readme).toContain("未启用");
-    for (const file of ["user-guide", "privacy", "build", "troubleshooting", "verification", "references"]) {
+    for (const file of ["user-guide", "privacy", "build", "troubleshooting", "references"]) {
       expect((await readFile(`docs/${file}.md`, "utf8")).length).toBeGreaterThan(50);
     }
     const portable = await readFile("desktop/portable.json", "utf8");

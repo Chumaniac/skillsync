@@ -17,7 +17,6 @@ coverage/
 *.tgz
 .superpowers/
 .worktrees/
-docs/superpowers/
 .idea/
 .vscode/
 

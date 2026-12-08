@@ -44,5 +44,4 @@ review and protect their requirements separately.
 
 The same rule can compare findings per changed file, citation counts per
 source, or units per operational task. Use integer minor units/counts rather
-than floating-point amounts. See [artifact rules](../../../docs/artifact-delivery.md)
-and the [expansion roadmap](../../../docs/deep-optimization-roadmap.md).
+than floating-point amounts. See [artifact rules](../../../docs/artifact-delivery.md).
