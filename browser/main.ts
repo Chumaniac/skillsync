@@ -1,4 +1,8 @@
 import { parseSkillDocument } from "../src/domain/frontmatter";
+// A script failure is said on the page instead of leaving controls that silently do nothing.
+const showPageError = () => { document.querySelector<HTMLElement>("#page-error")!.hidden = false; };
+window.addEventListener("error", showPageError);
+window.addEventListener("unhandledrejection", showPageError);
 const input = document.querySelector<HTMLTextAreaElement>("#source")!;
 const status = document.querySelector<HTMLElement>("#status")!;
 const message = document.querySelector<HTMLElement>("#message")!;
@@ -102,3 +106,25 @@ document.querySelector("#example")!.addEventListener("click", () => {
   clear();
   input.focus();
 });
+
+// Appearance follows the system until the reader chooses; only that choice is stored.
+const themeToggle = document.querySelector<HTMLButtonElement>("#theme-toggle")!;
+const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+let chosenTheme: "light" | "dark" | null = null;
+try {
+  const saved = localStorage.getItem("skillsync.browser.theme");
+  if (saved === "dark" || saved === "light") chosenTheme = saved;
+} catch { /* storage may be unavailable; the system appearance still applies */ }
+function paintTheme() {
+  const theme = chosenTheme ?? (darkQuery.matches ? "dark" : "light");
+  if (chosenTheme) document.documentElement.dataset.theme = chosenTheme;
+  themeToggle.dataset.shows = theme;
+  themeToggle.setAttribute("aria-label", theme === "dark" ? "切换到浅色外观" : "切换到深色外观");
+}
+themeToggle.addEventListener("click", () => {
+  chosenTheme = themeToggle.dataset.shows === "dark" ? "light" : "dark";
+  try { localStorage.setItem("skillsync.browser.theme", chosenTheme); } catch { /* the choice still applies to this visit */ }
+  paintTheme();
+});
+darkQuery.addEventListener("change", paintTheme);
+paintTheme();
