@@ -62,7 +62,7 @@ function normalizedFilePaths(skill: Skill): string[] {
 }
 
 function pathsWithout(paths: string[], predicate: (path: string) => boolean): string[] {
-  return paths.filter((path) => !predicate(path)).sort();
+  return paths.filter((path) => !predicate(path));
 }
 
 function setDifference(left: string[], right: string[]): { added: string[]; removed: string[] } {
