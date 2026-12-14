@@ -24,7 +24,8 @@ const status = document.querySelector<HTMLElement>("#status")!;
 const message = document.querySelector<HTMLElement>("#message")!;
 const locate = document.querySelector<HTMLButtonElement>("#locate")!;
 let errorLocation: {start: number; end: number; line: number; column: number} | undefined;
-function setState(value: string) { document.querySelector<HTMLElement>(".result-panel")!.dataset.state = value; }
+const panel = document.querySelector<HTMLElement>(".result-panel")!;
+function setState(value: string) { panel.dataset.state = value; }
 function resetLocation() {
   errorLocation = undefined;
   locate.hidden = true;
@@ -50,7 +51,8 @@ const example = "---\nname: inventory-check\ndescription: 对照清单核对库�
 const byteLimit = 24 * 1024;
 const encoder = new TextEncoder();
 function tooLarge(value: string) {
-  return value.length > byteLimit || encoder.encode(value).length > byteLimit;
+  // Each UTF-16 code unit takes at most three bytes in UTF-8.
+  return value.length > byteLimit || (value.length * 3 > byteLimit && encoder.encode(value).length > byteLimit);
 }
 function oversized() {
   setState("error");
@@ -61,7 +63,10 @@ function oversized() {
 }
 function checkInsertion(event: Event, text: string | null) {
   if (!text) return;
-  if (text.length > byteLimit || tooLarge(input.value.slice(0, input.selectionStart) + text + input.value.slice(input.selectionEnd))) {
+  const { value, selectionStart, selectionEnd } = input;
+  const length = value.length - (selectionEnd - selectionStart) + text.length;
+  if (length * 3 <= byteLimit) return;
+  if (length > byteLimit || tooLarge(value.slice(0, selectionStart) + text + value.slice(selectionEnd))) {
     event.preventDefault();
     oversized();
     message.textContent = "本次输入超过 24 KiB，原文已保留。";
@@ -72,6 +77,7 @@ input.addEventListener("beforeinput", event => {
   if (event.cancelable && event.inputType.startsWith("insert")) checkInsertion(event, event.data);
 });
 function clear() {
+  if (panel.dataset.state === "idle") return;
   setState("idle");
   resetLocation();
   status.textContent = "";
@@ -79,11 +85,11 @@ function clear() {
   fields.replaceChildren();
 }
 function check() {
-  resetLocation();
-  fields.replaceChildren();
   if (tooLarge(input.value)) {
     oversized(); return;
   }
+  resetLocation();
+  fields.replaceChildren();
   const parsed = parseSkillDocument(input.value);
   if (!parsed.ok) {
     setState("error");
