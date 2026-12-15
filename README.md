@@ -6,20 +6,28 @@
 
 [![Build](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml/badge.svg?branch=main)](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml) [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-从网上下载了 AI 技能，想先弄清它会做什么？SkillSync 可以在本机查看技能来源、所需权限和文件变化。检查时不会执行技能脚本。目前为早期试用版（Alpha）。
+使用 AI 技能前，检查文件来源、声明的权限和兼容性。检查过程在本机完成，不运行技能脚本。当前为早期试用版。
 
-**[检查一份技能说明](https://chumaniac.github.io/skillsync/)** · [下载本机版 v0.4.1](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1)
+**[在线检查 SKILL.md](https://chumaniac.github.io/skillsync/)**　拖入说明文件，按 F8 跳到出错行，修改后下载副本。
 
-- **只想改好说明文件**　把 `SKILL.md` 拖进网页。检查名称和用途说明，按 F8 跳到出错行，修改后点「检查文档」，通过后下载副本。原文件保留不变。
-- **想知道技能能访问什么**　使用本机版检查整个技能文件夹，查看权限、来源和兼容性。网页只查格式，格式正确不代表技能安全。
+## 下载
+
+| 版本 | 用途 | 下载 |
+| --- | --- | --- |
+| 工作台 | 检查整个技能文件夹，查看来源、声明的权限和文件变化 | [Windows x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.15/SkillSync-workbench-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/skillsync/releases/download/v0.4.1/skillsync-app-v0.4.1-aarch64-apple-darwin.zip) · [Linux x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.15/SkillSync-workbench-linux-x64.tar.gz) |
+| 轻量版 | 检查 SKILL.md 中名称和用途的格式 | [Windows x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.15/SkillSync-offline-windows-x64.zip) · [Linux x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.15/SkillSync-offline-linux-x64.tar.gz) |
+
+工作台解压后，Windows 双击 `Start.cmd`，Linux 运行 `./start.sh`。使用时保留终端窗口，按 Ctrl+C 退出。 轻量版解压后运行 `SkillSync.exe` 或 `./SkillSync`。
+
+Windows 下请在脚本的「属性 → 安全」中核对谁有权修改文件。格式检查无法判断脚本是否安全。
 
 [![SkillSync 在左侧显示示例文档，右侧说明检查结果](docs/preview/online.png)](https://chumaniac.github.io/skillsync/)
 
 一次可选 1–8 份 UTF-8 编码的 `.md` 文件，每份最多 24 KiB，合计最多 96 KiB。切换文件前请下载修改后的副本。按 Ctrl/⌘ + O 打开文件，Ctrl/⌘ + Enter 复查，Ctrl/⌘ + S 下载。
 
-## 快速开始
+## 命令行快速开始
 
-需要 Node.js 20 或更高版本，不需要 API Key 或环境变量。下面的命令在自带的示例目录上做一次只读检查：
+从源码运行需要 Node.js 20 或更高版本。下面的命令在自带的示例目录上做一次只读检查：
 
 ```sh
 git clone https://github.com/Chumaniac/skillsync.git
@@ -48,7 +56,7 @@ node dist/cli/index.js verify --path fixtures/product/trust-loop/review --target
 
 网页版跟随系统的浅色或深色外观，也可以用右上角的按钮切换；Ctrl/⌘ + Enter 开始检查。
 
-运行 `node dist/cli/index.js gui` 打开本机工作台，加 `--state-dir <目录>` 指定报告保存的位置。工作台默认未启用 Skill 的真实执行。桌面应用目前只有 Apple 芯片 Mac 版。
+运行 `node dist/cli/index.js gui` 打开本机工作台，加 `--state-dir <目录>` 指定报告保存的位置。工作台默认未启用技能执行。
 
 ## 文档
 
