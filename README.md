@@ -6,13 +6,16 @@
 
 [![Build](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml/badge.svg?branch=main)](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml) [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-在运行 Skill 之前，检查它来自哪里、需要哪些权限，以及交付物是否满足声明的规则。检查过程不会运行 Skill 里的脚本。目前是 Alpha 版本。
+从网上下载了 AI 技能，想先弄清它会做什么？SkillSync 可以在本机查看技能来源、所需权限和文件变化。检查时不会执行技能脚本。目前为早期试用版（Alpha）。
 
-**[在线检查 SKILL.md →](https://chumaniac.github.io/skillsync/)** · [下载 v0.4.1](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1)
+**[检查一份技能说明](https://chumaniac.github.io/skillsync/)** · [下载本机版 v0.4.1](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1)
 
-[![SkillSync 网页检查器：标出示例文档里重复的字段，并可定位到原文](docs/preview/online.png)](https://chumaniac.github.io/skillsync/)
+- **只想改好说明文件**　把 `SKILL.md` 拖进网页。检查名称和用途说明，按 F8 跳到出错行，修改后点「检查文档」，通过后下载副本。原文件保留不变。
+- **想知道技能能访问什么**　使用本机版检查整个技能文件夹，查看权限、来源和兼容性。网页只查格式，格式正确不代表技能安全。
 
-网页检查技能名称和用途说明的格式，不会执行文档中的指令。遇到问题，可点「跳到出错位置」或展开「文件开头怎么写？」查看示例。拖入 1–8 份 UTF-8 的 `.md` 文件（每份最多 24 KiB，合计最多 96 KiB），或按 **Ctrl/⌘ + O** 打开。批量检查按原文件列出结果，切换前请下载修改后的副本。F8 跳转到错误位置，编辑后按 **Ctrl/⌘ + Enter** 复查，通过后按 **Ctrl/⌘ + S** 下载 SKILL.md 副本。文件只在浏览器内处理。用本机工具检查来源、权限和文件。
+[![SkillSync 在左侧显示示例文档，右侧说明检查结果](docs/preview/online.png)](https://chumaniac.github.io/skillsync/)
+
+一次可选 1–8 份 UTF-8 编码的 `.md` 文件，每份最多 24 KiB，合计最多 96 KiB。切换文件前请下载修改后的副本。按 Ctrl/⌘ + O 打开文件，Ctrl/⌘ + Enter 复查，Ctrl/⌘ + S 下载。
 
 ## 快速开始
 

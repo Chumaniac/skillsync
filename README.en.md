@@ -6,14 +6,14 @@
 
 [![Build](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml/badge.svg?branch=main)](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml) [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-Inspect local Skill folders and declared artifact deliveries. Review provenance, compatibility and changes without executing the Skill.
+Before you use an AI skill, see where it came from and what access it requests. The local tool checks the whole folder without running its scripts. The browser checks the name and description in SKILL.md, points to formatting errors and lets you download a corrected copy. Passing this format check does not establish that a skill is safe.
 
 > **Alpha · GitHub release v0.4.1 · Node.js 20+**
 > SkillSync checks local Skill content offline. It does not execute Skill scripts and does not read credentials.
 
 **[Open the document checker →](https://chumaniac.github.io/skillsync/)** · [Download v0.4.1](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1)
 
-[![SkillSync locating a duplicate field in a sample Skill document](docs/preview/online.png)](https://chumaniac.github.io/skillsync/)
+[![SkillSync showing a sample document and the results of its format check](docs/preview/online.png)](https://chumaniac.github.io/skillsync/)
 
 The browser checker parses a pasted `SKILL.md`. Folder, permission and artifact checks use the command line. The page follows the system light or dark appearance, with a switch in the header; Ctrl/⌘ + Enter runs the check.
 
@@ -56,6 +56,8 @@ npx --yes @chumanic/skillsync@0.1.0 verify --path . --target codex
 ```
 
 ## Commands
+
+Inspect local Skill folders and declared artifact deliveries. For example, check whether the files a skill produced match the list it promised.
 
 - `verify` reviews one local Skill for provenance, target compatibility and changes.
 - `scan` inventories local Skills. `scan --installed` lists same-named Skills across Codex, Claude Code and Cursor directories and shows whether their contents match.
