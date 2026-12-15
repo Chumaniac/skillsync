@@ -15,9 +15,15 @@ type DocumentFailure = {
   location?: DocumentLocation;
 };
 
-function documentLocation(text: string, start: number, end = start): DocumentLocation {
-  const lines = text.slice(0, start).split("\n");
-  return {start, end, line: lines.length, column: Array.from(lines[lines.length - 1] ?? "").length + 1};
+export function documentLocation(text: string, start: number, end = start): DocumentLocation {
+  // The editor and diagnostics count Unicode code points, not UTF-16 units.
+  let line = 1, lineStart = 0;
+  for (let i = 0; i < start; i++) {
+    if (text.charCodeAt(i) === 10) { line++; lineStart = i + 1; }
+  }
+  let column = 1;
+  for (const _char of text.slice(lineStart, start)) column++;
+  return {start, end, line, column};
 }
 
 export function describeDocumentError(failure: DocumentFailure): string {
