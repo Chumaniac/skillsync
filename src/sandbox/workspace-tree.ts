@@ -31,8 +31,7 @@ export class WorkspaceTreeLimitError extends WorkspaceTreeError {
 }
 
 function treeDigest(files: readonly VirtualFileObservation[]): string {
-  const canonical = [...files].sort((left, right) => left.path.localeCompare(right.path));
-  const digest = createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
+  const digest = createHash("sha256").update(JSON.stringify(files)).digest("hex");
   return `sha256:${digest}`;
 }
 
@@ -70,11 +69,13 @@ export async function readWorkspaceFile(path: string, maxBytes: number, expected
       if (!before.isFile() || !unchanged(metadata, before)) throw new WorkspaceTreeError("workspace changed during inspection");
       const buffer = Buffer.alloc(metadata.size + 1);
       let offset = 0;
-      while (offset < buffer.length) {
+      // Keep the extra byte for growth detection, including zero-length files.
+      // Once the expected size is read, fstat/lstat below verify it without an EOF read.
+      do {
         const { bytesRead } = await handle.read(buffer, offset, buffer.length - offset, offset);
         if (!bytesRead) break;
         offset += bytesRead;
-      }
+      } while (offset < metadata.size);
       if (offset !== metadata.size || !unchanged(before, await handle.stat()) || !unchanged(metadata, await lstat(path))) {
         throw new WorkspaceTreeError("workspace changed during inspection");
       }
@@ -164,12 +165,31 @@ export async function scanStagedWorkspace(rootPath: string, options: WorkspaceTr
   try {
     await visit(root, 0);
     const files: VirtualFileObservation[] = [];
-    for (const entry of inventory) {
+    // Read up to four small files together (at most 1 MiB). Content hooks
+    // may depend on order, and large files keep the original single-reader bound.
+    async function observe(entry: (typeof inventory)[number]) {
       const content = await readWorkspaceFile(entry.absolute, limits.maxFileBytes, entry.metadata);
       const observation = { path: `workspace/${entry.path}`, bytes: content.byteLength,
         digest: `sha256:${createHash("sha256").update(content).digest("hex")}` };
-      files.push(observation);
-      await options.inspectFile?.(entry.path, content, observation);
+      if (options.inspectFile) await options.inspectFile(entry.path, content, observation);
+      return observation;
+    }
+    for (let i = 0; i < inventory.length;) {
+      let end = i;
+      if (!options.inspectFile) {
+        while (end < inventory.length && end < i + 4 && inventory[end]!.metadata.size <= 256 * 1024) end++;
+      }
+      if (end <= i + 1) {
+        files.push(await observe(inventory[i++]!));
+        continue;
+      }
+      // Drain open handles even on failure before returning control to cleanup.
+      const results = await Promise.allSettled(inventory.slice(i, end).map(observe));
+      for (const result of results) {
+        if (result.status === "rejected") throw result.reason;
+        files.push(result.value);
+      }
+      i = end;
     }
     for (const entry of [...inventory, ...directories]) {
       const after = await lstat(entry.absolute);

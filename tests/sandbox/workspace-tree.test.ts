@@ -61,3 +61,20 @@ describe("staged workspace tree", () => {
     });
   });
 });
+
+it("keeps inspection hooks serial and returns the same digest as batched reads", async () => {
+  await withWorkspace(async root => {
+    for (let i = 0; i < 11; i++) await writeFile(join(root, i + ".md"), Buffer.alloc(i === 6 ? 300_000 : i, i));
+    const seen = new Set<string>();
+    let active = 0;
+    const inspected = await scanStagedWorkspace(root, { inspectFile: async (name, content) => {
+      expect(++active).toBe(1);
+      await new Promise(resolve => setImmediate(resolve));
+      expect(content.byteLength).toBe(name === "6.md" ? 300_000 : parseInt(name));
+      seen.add(name);
+      active--;
+    }});
+    expect(seen.size).toBe(11);
+    expect(await scanStagedWorkspace(root)).toEqual(inspected);
+  });
+});

@@ -12,8 +12,10 @@ export async function readMarkdown(file: MarkdownFile) {
   return decode(file);
 }
 
-async function decode(file: MarkdownFile) {
+async function decode(file: MarkdownFile, signal?: AbortSignal) {
+  signal?.throwIfAborted();
   const bytes = await file.arrayBuffer();
+  signal?.throwIfAborted();
   let text: string;
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -24,10 +26,9 @@ async function decode(file: MarkdownFile) {
   return text;
 }
 
-export async function readBatch(input: ArrayLike<MarkdownFile>) {
+export async function readBatch(input: ArrayLike<MarkdownFile>, signal?: AbortSignal) {
   if (input.length > 8) throw Error("一次最多打开 8 份文档。");
   const files = Array.from(input);
-  if (files.length === 1) return [{name:files[0]!.name, text:await readMarkdown(files[0]!)}];
   let total = 0;
   for (const file of files) {
     validate(file);
@@ -35,6 +36,6 @@ export async function readBatch(input: ArrayLike<MarkdownFile>) {
   }
   if (total > 96 * 1024) throw Error("这批文档合计超过 96 KiB。");
   const docs = [];
-  for (const file of files) docs.push({name:file.name, text:await decode(file)});
+  for (const file of files) docs.push({name:file.name, text:await decode(file, signal)});
   return docs;
 }

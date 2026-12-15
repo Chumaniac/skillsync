@@ -29,3 +29,14 @@ it("preflights the complete batch before reading and decodes only one file at a 
   await expect(readBatch(Array(4).fill(file))).resolves.toHaveLength(4);
   expect(file.arrayBuffer).toHaveBeenCalledTimes(4);
 });
+
+it("stops an interrupted batch before reading another document", async () => {
+  const controller = new AbortController();
+  const first = { name: "one.md", size: 3, arrayBuffer: async () => {
+    controller.abort();
+    return new TextEncoder().encode("one").buffer;
+  }};
+  const next = { ...first, name: "two.md", arrayBuffer: vi.fn(first.arrayBuffer) };
+  await expect(readBatch([first, next], controller.signal)).rejects.toMatchObject({ name: "AbortError" });
+  expect(next.arrayBuffer).not.toHaveBeenCalled();
+});
