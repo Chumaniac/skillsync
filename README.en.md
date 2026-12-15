@@ -6,16 +6,25 @@
 
 [![Build](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml/badge.svg?branch=main)](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml) [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-Before you use an AI skill, see where it came from and what access it requests. The local tool checks the whole folder without running its scripts. The browser checks the name and description in SKILL.md, points to formatting errors and lets you download a corrected copy. Passing this format check does not establish that a skill is safe.
+Check the source, declared permissions and compatibility of a local AI skill before using it.
 
 > **Alpha · GitHub release v0.4.1 · Node.js 20+**
 > SkillSync checks local Skill content offline. It does not execute Skill scripts and does not read credentials.
 
-**[Open the document checker →](https://chumaniac.github.io/skillsync/)** · [Download v0.4.1](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1)
+**[Check SKILL.md online](https://chumaniac.github.io/skillsync/)** · [Command-line release](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1)
+
+## Downloads
+
+| Edition | Windows x64 | Mac (Apple silicon) | Linux x64 |
+| --- | --- | --- | --- |
+| Workbench for local folders | [ZIP](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.15/SkillSync-workbench-windows-x64.zip) | [App](https://github.com/Chumaniac/skillsync/releases/download/v0.4.1/skillsync-app-v0.4.1-aarch64-apple-darwin.zip) | [tar.gz](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.15/SkillSync-workbench-linux-x64.tar.gz) |
+| Offline SKILL.md checker | [ZIP](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.15/SkillSync-offline-windows-x64.zip) | — | [tar.gz](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.15/SkillSync-offline-linux-x64.tar.gz) |
+
+Extract the workbench and run `Start.cmd` on Windows or `./start.sh` on Linux. Keep the terminal open. To review Windows write access, open the script’s Properties → Security tab.
 
 [![SkillSync showing a sample document and the results of its format check](docs/preview/online.png)](https://chumaniac.github.io/skillsync/)
 
-The browser checker parses a pasted `SKILL.md`. Folder, permission and artifact checks use the command line. The page follows the system light or dark appearance, with a switch in the header; Ctrl/⌘ + Enter runs the check.
+The browser checker parses a pasted `SKILL.md`. Use the workbench or CLI to inspect local folders and declared permissions. The page follows the system light or dark appearance, with a switch in the header; Ctrl/⌘ + Enter runs the check.
 
 [![A terminal cloning SkillSync, building it and verifying the sample Skill](https://raw.githubusercontent.com/Chumaniac/skillsync/main/docs/assets/verify-demo.svg)](https://github.com/Chumaniac/skillsync/blob/main/docs/assets/verify-demo.svg)
 
