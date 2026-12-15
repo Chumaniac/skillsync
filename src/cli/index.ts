@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { inspectRepairBackup } from "../domain/repair-backups.js";
 
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -7,84 +6,25 @@ import { resolve, join } from "node:path";
 import { homedir } from "node:os";
 
 import { Command, CommanderError } from "commander";
+import type { CiInitOptions, CiTarget } from "./commands/ci.js";
+import type { AdoptOptions } from "./commands/adopt.js";
+import type { CompatOptions } from "./commands/compat.js";
+import type { DiffOptions } from "./commands/diff.js";
+import type { LockOptions } from "./commands/lock.js";
+import type { ScanOptions } from "./commands/scan.js";
+import type { ExplainOptions } from "./commands/explain.js";
+import type { ReportFormat, ReportOptions } from "./commands/report.js";
+import type { BaselineFormat } from "./commands/baseline.js";
+import type { FixApplyOptions, FixPlanOptions } from "./commands/fix.js";
+import type { ArtifactsOptions } from "./commands/artifacts.js";
+import type { BatchRunOptions } from "./commands/batch.js";
+import type { VerifyOptions } from "./commands/verify.js";
+import type { RunnerValidateOptions } from "./commands/runner.js";
+import type { ProviderAdapterValidateOptions } from "./commands/provider-adapter.js";
 
-import { runCiInit, type CiInitOptions, type CiTarget } from "./commands/ci.js";
-import { renderAdopt, runAdopt, type AdoptOptions } from "./commands/adopt.js";
-import { renderCompat, runCompat, type CompatOptions } from "./commands/compat.js";
-import { renderDiff, runDiff, type DiffOptions } from "./commands/diff.js";
-import { renderLock, runLock, type LockOptions } from "./commands/lock.js";
-import { renderScan, runScan, type ScanOptions } from "./commands/scan.js";
-import { renderExplain, runExplain, type ExplainOptions } from "./commands/explain.js";
-import { renderReport, runReport, type ReportFormat, type ReportOptions } from "./commands/report.js";
-import {
-  renderProfileList,
-  renderProfileValidate,
-  runProfileList,
-  runProfileValidate,
-} from "./commands/profile.js";
-import {
-  renderBaselineCheck,
-  renderBaselineCreate,
-  runBaselineCheck,
-  runBaselineCreate,
-  type BaselineFormat,
-} from "./commands/baseline.js";
-import {
-  renderFixApply,
-  renderFixApplyError,
-  renderFixPlan,
-  runFixApply,
-  runFixPlan,
-  writeFixPlan,
-  type FixApplyOptions,
-  type FixPlanOptions,
-} from "./commands/fix.js";
-import { ActionPlanApplyError } from "../domain/patch-application.js";
-import { runArtifacts, renderArtifacts, type ArtifactsOptions } from "./commands/artifacts.js";
-import {runAcceptanceBatch,inspectAcceptancePackage,previewAcceptancePlan,batchSummary,type BatchRunOptions} from "./commands/batch.js";
-import {renderBatchHtml} from "../reporters/batch-html.js";
-import {
-  listBehaviorFixtures,
-  renderBehaviorTest,
-  runBehaviorTest,
-} from "./commands/test.js";
-import { runVerification, type VerifyOptions } from "./commands/verify.js";
-import {
-  renderRunnerValidation,
-  runRunnerValidate,
-  type RunnerValidateOptions,
-} from "./commands/runner.js";
-import {
-  renderProviderAdapterValidation,
-  runProviderAdapterValidate,
-  type ProviderAdapterValidateOptions,
-} from "./commands/provider-adapter.js";
-import { renderJson } from "../reporters/json.js";
-import { renderSarif } from "../reporters/sarif.js";
-import { renderText } from "../reporters/text.js";
-import { renderVerificationHtml } from "../reporters/verification-html.js";
 import { parseOutputFormat } from "./output.js";
-import { renderJUnit } from "../reporters/junit.js";
 
-import { installationInfo } from "./commands/installation.js";
 import { VERSION } from "../version.js";
-
-const COMMANDS = [
-  ["scan", "Inspect skill files without executing their instructions."],
-  ["verify", "Verify skill metadata, provenance, and deterministic rules."],
-  ["explain", "Explain a stable verification Issue."],
-  ["fix", "Plan or explicitly apply fixes for verification Issues."],
-  ["report", "Compare explicit verification reports and render evidence."],
-  ["baseline", "Create or check a read-only verification baseline."],
-  ["compat", "Check compatibility against a target agent profile."],
-  ["diff", "Explain semantic changes between two skill revisions."],
-  ["lock", "Generate, normalize, or check Skill lock data."],
-  ["adopt", "Plan or explicitly apply a managed Skill lock snapshot."],
-  ["test", "Run fixture preflight or explicit sandbox execution."],
-  ["runner", "Validate a local Runner image contract."],
-  ["profile", "Validate and list agent capability profiles."],
-  ["ci", "Run CI-oriented checks and emit machine-readable findings."],
-] as const;
 
 export interface CliResult {
   stdout: string;
@@ -277,6 +217,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--fail-on-drift", "Exit 1 when duplicate Skill names have different content digests")
     .option("--format <format>", "Output format: text, json, sarif, or junit", "text")
     .action(async (options: ScanCliOptions) => {
+      const { renderScan, runScan } = await import("./commands/scan.js");
       const report = await runScan({
         paths: options.path ?? [],
         installed: options.installed,
@@ -298,6 +239,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--follow-symlinks", "Follow only symlinks that remain inside the Skill root")
     .option("--format <format>", "Output format: text, json, or sarif", "text")
     .action(async (options: CompatCliOptions) => {
+      const { renderCompat, runCompat } = await import("./commands/compat.js");
       const report = await runCompat({
         paths: options.path ?? [],
         targets: options.target?.split(",") ?? [],
@@ -320,6 +262,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--follow-symlinks", "Follow only symlinks that remain inside the Skill root")
     .option("--format <format>", "Output format: text, json, sarif, junit, or offline html", "text")
     .action(async (options: VerifyCliOptions) => {
+      const { runVerification } = await import("./commands/verify.js");
       const report = await runVerification({
         paths: options.path ?? [],
         targets: options.target?.split(",") ?? [],
@@ -329,14 +272,14 @@ export function createCli(io: CliIO = defaultCliIO): Command {
       });
       const format = options.format === "html" || options.format === "junit" ? options.format : parseOutputFormat(options.format);
       const output = format === "junit"
-        ? renderJUnit(report, "verify")
+        ? (await import("../reporters/junit.js")).renderJUnit(report, "verify")
         : format === "html"
-        ? renderVerificationHtml(report)
+        ? (await import("../reporters/verification-html.js")).renderVerificationHtml(report)
         : format === "json"
-        ? renderJson(report)
+        ? (await import("../reporters/json.js")).renderJson(report)
         : format === "sarif"
-          ? renderSarif(report)
-          : renderText(report);
+          ? (await import("../reporters/sarif.js")).renderSarif(report)
+          : (await import("../reporters/text.js")).renderText(report);
       io.writeOut(output);
       if (report.exitCode !== 0) {
         io.setExitCode?.(report.exitCode);
@@ -351,6 +294,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--policy <path>", "YAML or JSON policy file")
     .option("--format <format>", "Output format: text or json", "text")
     .action(async (issueId: string, options: ExplainCliOptions) => {
+      const { renderExplain, runExplain } = await import("./commands/explain.js");
       const issue = await runExplain({
         issueId,
         paths: options.path ?? [],
@@ -362,7 +306,10 @@ export function createCli(io: CliIO = defaultCliIO): Command {
 
   program.command("backup-check").description("Read-only checksum validation of one retained repair backup.")
     .requiredOption("--input <path>", "Retained repair backup directory")
-    .action(async (options: { input: string }) => { io.writeOut(JSON.stringify(await inspectRepairBackup(options.input), null, 2)); });
+    .action(async (options: { input: string }) => {
+      const { inspectRepairBackup } = await import("../domain/repair-backups.js");
+      io.writeOut(JSON.stringify(await inspectRepairBackup(options.input), null, 2));
+    });
 
   program
     .command("fix")
@@ -380,6 +327,8 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--backup-dir <path>", "Private repair backup directory (default: ~/.skillsync/repair-backups)")
     .option("--format <format>", "Output format: text or json", "text")
     .action(async (options: FixCliOptions) => {
+      const { renderFixApply, renderFixApplyError, renderFixPlan, runFixApply, runFixPlan, writeFixPlan } = await import("./commands/fix.js");
+      const { ActionPlanApplyError } = await import("../domain/patch-application.js");
       if (options.apply) {
         if (typeof options.plan !== "string") {
           throw new Error("fix --apply requires --plan <plan-file>.");
@@ -445,6 +394,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--fail-on-unverified", "Exit 1 when the supplied after-report is not verified; does not rerun verification")
     .requiredOption("--format <format>", "Output format: markdown, json, or sarif")
     .action(async (options: ReportCliOptions) => {
+      const { renderReport, runReport } = await import("./commands/report.js");
       const report = await runReport({
         beforePath: options.before ?? "",
         afterPath: options.after ?? "",
@@ -467,6 +417,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--policy <path>", "YAML or JSON policy file")
     .option("--format <format>", "Output format: text or json", "text")
     .action(async (options: BaselineCliOptions) => {
+      const { renderBaselineCheck, renderBaselineCreate, runBaselineCheck, runBaselineCreate } = await import("./commands/baseline.js");
       if (options.create === options.check) {
         throw new Error("baseline requires exactly one of --create or --check.");
       }
@@ -514,6 +465,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--semantic", "Use semantic change classification (default)")
     .option("--format <format>", "Output format: text or json", "text")
     .action(async (options: DiffCliOptions) => {
+      const { renderDiff, runDiff } = await import("./commands/diff.js");
       const beforePath = options.before ?? options.base ?? options.source;
       const afterPath = options.after ?? options.head ?? options.target;
       if (!beforePath || !afterPath) {
@@ -535,6 +487,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--check", "Compare scanned Skill digests with --from")
     .option("--format <format>", "Output format: text or json", "text")
     .action(async (options: LockCliOptions) => {
+      const { renderLock, runLock } = await import("./commands/lock.js");
       const report = await runLock({
         paths: options.path ?? [],
         from: options.from,
@@ -558,6 +511,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--yes", "Confirm the explicit write requested by --apply")
     .option("--format <format>", "Output format: text or json", "text")
     .action(async (options: AdoptCliOptions) => {
+      const { renderAdopt, runAdopt } = await import("./commands/adopt.js");
       const report = await runAdopt({
         paths: options.path ?? [],
         plan: options.plan,
@@ -580,6 +534,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--backend <backend>", "Execution backend: replay or docker")
     .option("--format <format>", "Output format: text or json", "text")
     .action(async (options: BehaviorCliOptions) => {
+      const { listBehaviorFixtures, renderBehaviorTest, runBehaviorTest } = await import("./commands/test.js");
       if (options.list && options.fixture) {
         throw new Error("test accepts either --fixture or --list, not both.");
       }
@@ -611,12 +566,14 @@ export function createCli(io: CliIO = defaultCliIO): Command {
 
   const batch=program.command('batch').description('Run multi-delivery acceptance and verify portable offline evidence.');
   batch.command('preview').requiredOption('--plan <path>','Explicit acceptance plan').action(async(options:{plan:string})=>{
+      const { previewAcceptancePlan } = await import("./commands/batch.js");
     io.writeOut(JSON.stringify(await previewAcceptancePlan(options.plan),null,2)+'\n');
   });
   batch.command('run').requiredOption('--plan <path>','Explicit acceptance plan').requiredOption('--output <file>','New private review-package JSON file')
     .option('--previous <file>','Prior immutable review package').option('--retry-failed','Reuse only unchanged passed batches; inspect failed/incomplete batches again')
     .option('--expect-plan-sha256 <sha256>','Bind an explicitly previewed plan file').option('--format <format>','Summary format: text or json','text')
     .action(async(options:BatchRunOptions&{format?:string})=>{
+      const { runAcceptanceBatch, batchSummary } = await import("./commands/batch.js");
       if(!['text','json'].includes(options.format??'text'))throw new Error('Batch summary format must be text or json.');
       const result=await runAcceptanceBatch(options),summary={...batchSummary(result.packet.payload),package_sha256:result.package_sha256};
       io.writeOut(options.format==='json'?JSON.stringify(summary,null,2)+'\n':`Batch acceptance: ${summary.status}; passed=${summary.counts.passed}, failed=${summary.counts.failed}, incomplete=${summary.counts.incomplete}\nReview package SHA-256: ${summary.package_sha256}\n`);
@@ -625,9 +582,10 @@ export function createCli(io: CliIO = defaultCliIO): Command {
   batch.command('inspect').requiredOption('--package <file>','Review-package JSON file').option('--expect-sha256 <sha256>','Expected package digest from a separately trusted source')
     .option('--contract <file>','Optionally verify the original contract binding').option('--plan <file>','Optionally verify the exact original plan bytes without reading its sources').option('--format <format>','Output format: text, json or offline html','text')
     .action(async(options:{package:string;expectSha256?:string;contract?:string;plan?:string;format?:string})=>{
+      const { inspectAcceptancePackage, batchSummary } = await import("./commands/batch.js");
       if(!['text','json','html'].includes(options.format??'text'))throw new Error('Batch inspection format must be text, json or html.');
       const result=await inspectAcceptancePackage(options.package,options);
-      io.writeOut(options.format==='html'?renderBatchHtml(result.packet.payload,result.declarations_sha256):options.format==='json'?JSON.stringify({integrity:'verified',original_data:'not-rechecked',package_sha256:result.package_sha256,...batchSummary(result.packet.payload)},null,2)+'\n':`Review-package integrity: verified\nRecorded batch outcome: ${result.packet.payload.status}\nOriginal data not rechecked; authors not authenticated.\n`);
+      io.writeOut(options.format==='html'?(await import("../reporters/batch-html.js")).renderBatchHtml(result.packet.payload,result.declarations_sha256):options.format==='json'?JSON.stringify({integrity:'verified',original_data:'not-rechecked',package_sha256:result.package_sha256,...batchSummary(result.packet.payload)},null,2)+'\n':`Review-package integrity: verified\nRecorded batch outcome: ${result.packet.payload.status}\nOriginal data not rechecked; authors not authenticated.\n`);
     });
 
   program.command("artifacts")
@@ -639,6 +597,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--include-row-evidence", "Include bounded CSV record positions without record identities or values")
     .option("--format <format>", "Output format: text, json, offline html or sarif", "text")
     .action(async (options: ArtifactsOptions & { format?: string }) => {
+      const { runArtifacts, renderArtifacts } = await import("./commands/artifacts.js");
       if (!["text", "json", "html", "sarif"].includes(options.format ?? "text")) throw new Error("artifacts format must be text, json, html or sarif");
       if (options.format === "sarif" && options.compare) throw new Error("artifacts SARIF does not support --compare; use json or html");
       const report = await runArtifacts({ ...options, includeRowEvidence: options.format === "html" || options.includeRowEvidence === true });
@@ -662,6 +621,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--trusted-source <sources...>", "Trusted provenance source identity")
     .option("--format <format>", "Output format: text or json", "text")
     .action(async (options: RunnerValidateCliOptions) => {
+      const { renderRunnerValidation, runRunnerValidate } = await import("./commands/runner.js");
       const report = await runRunnerValidate({
         configPath: options.config,
         image: options.image,
@@ -691,6 +651,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--policy-digest <digest>", "Required external immutable policy sha256 digest")
     .option("--format <format>", "Output format: text or json", "text")
     .action(async (options: ProviderAdapterValidateCliOptions) => {
+      const { renderProviderAdapterValidation, runProviderAdapterValidate } = await import("./commands/provider-adapter.js");
       const report = await runProviderAdapterValidate({
         configPath: options.config,
         image: options.image,
@@ -709,6 +670,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--json", "Print content-free structured metadata")
     .option("--expect-source <commit>", "Refuse an unknown, dirty or different installed source commit")
     .action(async (options: {json?: boolean; expectSource?: string}) => {
+      const { installationInfo } = await import("./commands/installation.js");
       const info = await installationInfo(options.expectSource);
       io.writeOut(options.json ? JSON.stringify(info,null,2)+"\n" : `SkillSync ${info.version} · ${info.identity}\nSource: ${info.build?.sourceRevision ?? "unconfirmed"}${info.build?.dirty ? " (local changes)" : ""}\nTemplate default: npm @chumanic/skillsync@${info.templateDefault.packageVersion}; current-source extensions not asserted.\nDeclared capabilities: ${info.declaredCapabilities.join(", ")}\nNo execution authority or network check is granted.\n`);
     });
@@ -727,6 +689,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--apply", "Write the generated file")
     .option("--force", "Allow replacing an existing generated file")
     .action(async (options: CiCliOptions) => {
+      const { runCiInit } = await import("./commands/ci.js");
       const result = await runCiInit({
         target: options.target ?? "github",
         nodeVersion: options.nodeVersion ?? "20",
@@ -751,6 +714,7 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .requiredOption("--path <path>", "Profile YAML file to validate")
     .option("--format <format>", "Output format: text or json", "text")
     .action(async (options: { path: string; format?: string }) => {
+      const { renderProfileValidate, runProfileValidate } = await import("./commands/profile.js");
       const report = await runProfileValidate({ path: options.path });
       io.writeOut(renderProfileValidate(report, options.format));
     });
@@ -760,34 +724,10 @@ export function createCli(io: CliIO = defaultCliIO): Command {
     .option("--profile-dir <path>", "Additional directory containing external profile YAML")
     .option("--format <format>", "Output format: text or json", "text")
     .action(async (options: { profileDir?: string; format?: string }) => {
+      const { renderProfileList, runProfileList } = await import("./commands/profile.js");
       const report = await runProfileList({ profileDir: options.profileDir });
       io.writeOut(renderProfileList(report, options.format));
     });
-
-  for (const [name, description] of COMMANDS) {
-    if (
-      name === "scan" ||
-      name === "compat" ||
-      name === "verify" ||
-      name === "explain" ||
-      name === "fix" ||
-      name === "report" ||
-      name === "baseline" ||
-      name === "diff" ||
-      name === "lock" ||
-      name === "adopt" ||
-      name === "test" ||
-      name === "runner" ||
-      name === "profile" ||
-      name === "ci"
-    ) {
-      continue;
-    }
-    program
-      .command(name)
-      .description(description)
-      .option("--format <format>", "Output format: text, json, or sarif", "text");
-  }
 
   program.exitOverride();
 

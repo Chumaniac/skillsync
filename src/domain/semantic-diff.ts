@@ -33,13 +33,8 @@ function stableValue(value: unknown): unknown {
   return value;
 }
 
-function stableStringify(value: unknown): string {
-  return JSON.stringify(stableValue(value));
-}
-
 function evidenceValue(value: unknown): string {
-  const serialized = stableStringify(value);
-  return serialized === undefined ? "undefined" : serialized;
+  return JSON.stringify(stableValue(value)) ?? "undefined";
 }
 
 function change(
@@ -51,18 +46,16 @@ function change(
   return { kind, skill: skill.name, summary, evidence };
 }
 
-function normalizedFilePaths(skill: Skill): string[] {
-  return skill.files.map((file) => {
-    try {
-      return normalizeRelativePath(file.relativePath);
-    } catch {
-      return file.relativePath;
-    }
-  });
-}
-
-function pathsWithout(paths: string[], predicate: (path: string) => boolean): string[] {
-  return paths.filter((path) => !predicate(path));
+function fileGroups(skill: Skill) {
+  const scripts: string[] = [], resources: string[] = [];
+  for (const {relativePath} of skill.files) {
+    let path = relativePath;
+    try { path = normalizeRelativePath(relativePath); }
+    catch { /* Keep the original path in the evidence. */ }
+    if (path.startsWith("scripts/")) scripts.push(path);
+    else if (path !== "SKILL.md") resources.push(path);
+  }
+  return {scripts, resources};
 }
 
 function setDifference(left: string[], right: string[]): { added: string[]; removed: string[] } {
@@ -99,73 +92,32 @@ function compatibilityLosses(before: unknown, after: unknown): Array<[string, un
 export function compareSkills(before: Skill, after: Skill): SemanticChange[] {
   const changes: SemanticChange[] = [];
 
-  for (const field of ["name", "description"] as const) {
-    const beforeValue = before.frontmatter[field];
-    const afterValue = after.frontmatter[field];
-    if (stableStringify(beforeValue) !== stableStringify(afterValue)) {
-      changes.push(
-        change(
-          after,
-          "routing-change",
-          `Frontmatter ${field} changed and may alter Skill routing.`,
-          [{ field, before: evidenceValue(beforeValue), after: evidenceValue(afterValue) }],
-        ),
-      );
-    }
+  for (const field of ["name", "description", "allowed-tools", "hooks", "context"] as const) {
+    const from = evidenceValue(before.frontmatter[field]);
+    const to = evidenceValue(after.frontmatter[field]);
+    if (from === to) continue;
+    const routing = field === "name" || field === "description";
+    changes.push(change(after, routing ? "routing-change" : "capability-change",
+      routing ? `Frontmatter ${field} changed and may alter Skill routing.`
+              : `Frontmatter ${field} changed the Skill capability surface.`,
+      [{ field, before: from, after: to }]));
   }
 
-  for (const field of ["allowed-tools", "hooks", "context"] as const) {
-    const beforeValue = before.frontmatter[field];
-    const afterValue = after.frontmatter[field];
-    if (stableStringify(beforeValue) !== stableStringify(afterValue)) {
-      changes.push(
-        change(
-          after,
-          "capability-change",
-          `Frontmatter ${field} changed the Skill capability surface.`,
-          [{ field, before: evidenceValue(beforeValue), after: evidenceValue(afterValue) }],
-        ),
-      );
-    }
+  const oldFiles = fileGroups(before), newFiles = fileGroups(after);
+  // Report v1 exposes opposite directions for scripts and resources. Do not silently invert either.
+  for (const [kind, summary, diff] of [
+    ["capability-change", "Bundled script capability changed.", setDifference(oldFiles.scripts,newFiles.scripts)],
+    ["resource-change", "Bundled resource inventory changed.", setDifference(newFiles.resources,oldFiles.resources)],
+  ] as const) {
+    if (diff.added.length || diff.removed.length)
+      changes.push(change(after, kind, summary, [{ added: diff.added.join(","), removed: diff.removed.join(",") }]));
   }
 
-  const beforePaths = normalizedFilePaths(before);
-  const afterPaths = normalizedFilePaths(after);
-  const scriptDiff = setDifference(
-    pathsWithout(beforePaths, (path) => !path.startsWith("scripts/")),
-    pathsWithout(afterPaths, (path) => !path.startsWith("scripts/")),
-  );
-  if (scriptDiff.added.length > 0 || scriptDiff.removed.length > 0) {
-    changes.push(
-      change(after, "capability-change", "Bundled script capability changed.", [
-        { added: scriptDiff.added.join(","), removed: scriptDiff.removed.join(",") },
-      ]),
-    );
-  }
-
-  const beforeResources = pathsWithout(
-    beforePaths,
-    (path) => path === "SKILL.md" || path.startsWith("scripts/"),
-  );
-  const afterResources = pathsWithout(
-    afterPaths,
-    (path) => path === "SKILL.md" || path.startsWith("scripts/"),
-  );
-  const resourceDiff = setDifference(afterResources, beforeResources);
-  if (resourceDiff.added.length > 0 || resourceDiff.removed.length > 0) {
-    changes.push(
-      change(after, "resource-change", "Bundled resource inventory changed.", [
-        { added: resourceDiff.added.join(","), removed: resourceDiff.removed.join(",") },
-      ]),
-    );
-  }
-
-  if (stableStringify(before.source) !== stableStringify(after.source) || before.digest !== after.digest) {
-    changes.push(
-      change(after, "provenance-change", "Skill source identity or content digest changed.", [
-        { before_source: evidenceValue(before.source), after_source: evidenceValue(after.source), before_digest: before.digest, after_digest: after.digest },
-      ]),
-    );
+  const from = evidenceValue(before.source), to = evidenceValue(after.source);
+  if (from !== to || before.digest !== after.digest) {
+    changes.push(change(after, "provenance-change", "Skill source identity or content digest changed.", [
+      { before_source: from, after_source: to, before_digest: before.digest, after_digest: after.digest },
+    ]));
   }
 
   for (const [target, beforeStatus, afterStatus] of compatibilityLosses(
@@ -179,10 +131,11 @@ export function compareSkills(before: Skill, after: Skill): SemanticChange[] {
     );
   }
 
-  if (stableStringify(before.frontmatter.policy) !== stableStringify(after.frontmatter.policy)) {
+  const oldPolicy = evidenceValue(before.frontmatter.policy), newPolicy = evidenceValue(after.frontmatter.policy);
+  if (oldPolicy !== newPolicy) {
     changes.push(
       change(after, "policy-change", "Skill policy metadata changed.", [
-        { before: evidenceValue(before.frontmatter.policy), after: evidenceValue(after.frontmatter.policy) },
+        { before: oldPolicy, after: newPolicy },
       ]),
     );
   }
