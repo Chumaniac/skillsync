@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { computeSkillDigest } from "../../src/domain/digest";
 import { inspectStructure } from "../../src/scanners/structure";
@@ -101,6 +101,22 @@ describe("inspectStructure", () => {
     );
   });
 
+  it.each(["win32", "linux", "darwin"])("distinguishes Windows attributes from POSIX permissions on %s", (platform) => {
+    const skill = makeSkill({
+      extraFiles: [{
+        relativePath: "scripts/check.sh", content: Buffer.from("#!/bin/sh"), mode: 0o100666, isSymlink: false,
+      }],
+    });
+    vi.stubGlobal("process", { ...process, platform });
+    try {
+      expect(inspectStructure(skill)).toEqual([expect.objectContaining(platform === "win32"
+        ? { code: "structure.script-acl-unchecked", status: "warn" }
+        : { code: "structure.invalid-script-mode", status: "fail" })]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("reports unsafe paths and unsafe script modes without executing scripts", () => {
     const skill = makeSkill({
       document: "---\nname: review\ndescription: Review\n---\nRead [outside](../outside.md).\n",
@@ -115,7 +131,8 @@ describe("inspectStructure", () => {
     });
 
     expect(codes(skill)).toEqual(
-      expect.arrayContaining(["structure.unsafe-path", "structure.invalid-script-mode"]),
+      expect.arrayContaining(["structure.unsafe-path", process.platform === "win32"
+        ? "structure.script-acl-unchecked" : "structure.invalid-script-mode"]),
     );
   });
 });

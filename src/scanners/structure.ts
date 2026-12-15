@@ -108,7 +108,21 @@ function inspectFilePaths(skill: Skill, files: SkillFile[]): { paths: Set<string
     }
 
     paths.add(normalizedPath);
-    if (isScriptPath(normalizedPath) && (file.mode & 0o022) !== 0) {
+    if (!isScriptPath(normalizedPath)) continue;
+    // Windows stat mode bits describe the read-only flag, not the file's ACL.
+    if (process.platform === "win32") {
+      findings.push(
+        structureFinding(skill, {
+          level: 2,
+          severity: "warn",
+          status: "warn",
+          code: "structure.script-acl-unchecked",
+          message: `Windows write permissions need manual review: ${normalizedPath}.`,
+          evidence: [{ path: normalizedPath }],
+          remediation: "Check Properties > Security for accounts that can modify the script.",
+        }),
+      );
+    } else if ((file.mode & 0o022) !== 0) {
       findings.push(
         structureFinding(skill, {
           level: 2,
