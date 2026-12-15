@@ -1,4 +1,4 @@
-import { parseSkillDocument, type ParseSkillDocumentResult } from "../src/domain/frontmatter";
+import { documentLocation, parseSkillDocument, type ParseSkillDocumentResult } from "../src/domain/frontmatter";
 
 import { byteLimit, readBatch } from "./document";
 
@@ -22,6 +22,13 @@ const showPageError = () => { document.querySelector<HTMLElement>("#page-error")
 window.addEventListener("error", showPageError);
 window.addEventListener("unhandledrejection", showPageError);
 const input = document.querySelector<HTMLTextAreaElement>("#source")!;
+const position = document.querySelector<HTMLElement>("#position")!;
+function showPosition() {
+  const {line, column} = documentLocation(input.value, input.selectionStart);
+  const label = `第 ${line} 行，第 ${column} 列`;
+  if (position.textContent !== label) position.textContent = label;
+}
+input.addEventListener("selectionchange", showPosition);
 const status = document.querySelector<HTMLElement>("#status")!;
 const message = document.querySelector<HTMLElement>("#message")!;
 const problemLine = document.querySelector<HTMLElement>("#problem-line")!;
@@ -104,7 +111,7 @@ function clear() {
   if (panel.dataset.state === "idle") return;
   setState("idle");
   resetLocation();
-  status.textContent = "";
+  status.textContent = "待检查";
   message.textContent = "内容已修改，请重新检查后再下载。";
   fields.replaceChildren();
 }
@@ -141,7 +148,7 @@ function check() {
   status.textContent = missing.length ? "请补全文件开头" : "格式检查通过";
   message.textContent = missing.length
     ? "请在两行 --- 之间填写" + missing.map(key => key === "name" ? "技能名称（name）" : "用途说明（description）").join("和") + "，每项各占一行。"
-    : "已找到名称和用途说明。可以下载副本，原文件不会改变。";
+    : "名称和用途已填写。下载副本会保留原文件。";
   const values = Object.entries(frontmatter).flatMap(([key,value]) => typeof value === "string" ? [[key,value]] : []);
   let count = 0;
   for (const _char of body.trim()) count++;
@@ -160,6 +167,7 @@ function loadDocument(name:string, text:string) {
   original = text;
   input.scrollTop = 0;
   input.setSelectionRange(0, 0);
+  showPosition();
   notice.textContent = "";
   check();
 }

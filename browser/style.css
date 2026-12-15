@@ -1,5 +1,5 @@
 /* Every colour is a token. Dark values follow the system unless the reader picks an appearance. */
-:root{color-scheme:light;--font:"Inter Variable","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,monospace;--r-sm:6px;--r-md:8px;--paper:#f5f7f9;--surface:#ffffff;--surface-2:#fcfdfe;--ink:#223344;--muted:#5b6c7a;--accent:#294e70;--accent-strong:#203d57;--on-accent:#ffffff;--line:#dce3e9;--control-line:#b6c4d0;--hover:#eef2f6;--focus:#517b9d;--idle:#a3afb8;--error:#a44a35;--error-ink:#92412f;--valid:#507b60;--shadow:0 2px 5px #243d5304}
+:root{color-scheme:light;--font:"Inter Variable","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,monospace;--r-sm:6px;--r-md:8px;--paper:#f5f7f9;--surface:#ffffff;--surface-2:#f6f8fa;--ink:#223344;--muted:#5b6c7a;--accent:#294e70;--accent-strong:#203d57;--on-accent:#ffffff;--line:#dce3e9;--control-line:#b6c4d0;--hover:#eef2f6;--focus:#517b9d;--idle:#a3afb8;--error:#a44a35;--error-ink:#92412f;--valid:#507b60;--shadow:0 2px 5px #243d5304}
 @media screen and (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--paper:#0f1317;--surface:#161b21;--surface-2:#12171c;--ink:#e2e8ee;--muted:#93a3b1;--accent:#8db4d6;--accent-strong:#a9c8e3;--on-accent:#0f1a24;--line:#252e37;--control-line:#374553;--hover:#1e262e;--focus:#8db4d6;--idle:#5d6b77;--error:#e08a73;--error-ink:#eda08b;--valid:#7fbf95;--shadow:0 2px 5px #00000040}}
 @media screen{:root[data-theme=dark]{color-scheme:dark;--paper:#0f1317;--surface:#161b21;--surface-2:#12171c;--ink:#e2e8ee;--muted:#93a3b1;--accent:#8db4d6;--accent-strong:#a9c8e3;--on-accent:#0f1a24;--line:#252e37;--control-line:#374553;--hover:#1e262e;--focus:#8db4d6;--idle:#5d6b77;--error:#e08a73;--error-ink:#eda08b;--valid:#7fbf95;--shadow:0 2px 5px #00000040}}
 
@@ -26,7 +26,7 @@ h1{margin:0;font-size:32px;font-weight:600;line-height:1.25;letter-spacing:-.04e
 .workspace-heading p{margin:8px 0 0;color:var(--muted)}
 .page-error{margin:0 0 24px;padding:8px 16px;border:1px solid var(--control-line);border-radius:8px;background:var(--surface);font-size:12px}
 .columns{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start;gap:24px}
-section{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow)}
+section{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow)}
 .panel-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--surface-2)}
 .panel-heading label,.panel-heading h2{margin:0;font-size:14px;font-weight:600}
 #filename{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono)}
@@ -37,7 +37,9 @@ textarea{display:block;width:100%;height:clamp(280px,36vh,460px);min-height:200p
 textarea.diagnostic-measure{position:fixed;inset-inline-start:-9999px;visibility:hidden;height:1px;min-height:0;overflow:hidden;border:0;resize:none}
 #limit{flex:none;margin-inline-start:auto;color:var(--muted);font-size:12px}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:16px 24px 24px}
-.actions::after{content:'Ctrl / ⌘ + Enter 检查';margin-left:auto;font-size:12px;color:var(--muted)}
+.editor-info{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 24px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;background:var(--surface-2);border-bottom:1px solid var(--line)}
+#source{background:var(--surface)}
+@media(max-width:760px){.editor-info{padding-inline:16px}}
 
 button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid var(--accent);border-radius:8px;background:var(--accent);color:var(--on-accent);font:inherit;cursor:pointer;touch-action:manipulation;transition:background-color .12s ease,border-color .12s ease,color .12s ease}
 button:hover{border-color:var(--accent-strong);background:var(--accent-strong)}
@@ -51,11 +53,19 @@ button.secondary:hover{border-color:var(--control-line);background:var(--hover);
 #status:empty+p{margin-top:24px}
 .result-panel>#locate{margin:0 24px 24px}
 #locate::after{content:"F8";font:12px var(--mono);color:var(--muted);border:1px solid var(--control-line);border-radius:4px;padding:2px 4px}
-.result-indicator{width:8px;height:8px;border-radius:50%;background:var(--idle)}
+.result-indicator{display:grid;place-items:center;width:10px;height:10px;border-radius:50%;background:var(--idle)}
+.result-indicator svg{display:none;width:18px;height:18px}
+.result-panel[data-state=valid] .result-indicator svg{display:block}
+.result-panel[data-state=valid] .panel-heading{background:color-mix(in srgb,var(--valid) 10%,var(--surface))}
+.result-panel[data-state=error] .panel-heading{background:color-mix(in srgb,var(--error) 9%,var(--surface))}
+.result-panel .panel-heading{min-height:56px}
+#fields dd{font-size:15px}
+#fields dd:first-of-type{font-family:var(--mono);font-size:14px}
+#locate{background:var(--surface);color:var(--error-ink);border-color:var(--error)}
 .result-panel[data-state=error] .result-indicator{background:var(--error)}
 .result-panel[data-state=error]>strong{color:var(--error-ink)}
-.result-panel[data-state=valid] .result-indicator{background:var(--valid)}
-.result-panel[data-state=valid] #status{margin-bottom:8px;color:var(--accent)}
+.result-panel[data-state=valid] .result-indicator{width:22px;height:22px;background:var(--valid);color:var(--surface)}
+.result-panel[data-state=valid] #status{margin-bottom:8px;color:var(--ink)}
 #message:empty{display:none}
 dl{margin:0 24px 24px}
 dt{padding-top:16px;border-top:1px solid var(--line);font:13px var(--font);color:var(--muted);overflow-wrap:anywhere}
@@ -73,7 +83,6 @@ dd{margin:4px 0 16px;overflow-wrap:anywhere}
   #open-file{width:100%}
   .actions button{padding-inline:4px}
   .result-panel>#locate{width:calc(100% - 32px)}
-  .actions::after{display:none}
   .result-panel>strong{margin:16px 16px 8px}
   .result-panel>p{margin:0 16px 16px}
   #status:empty+p{margin-top:16px}

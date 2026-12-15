@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { parseSkillDocument } from "../../src/domain/frontmatter";
+import { documentLocation, parseSkillDocument } from "../../src/domain/frontmatter";
+
+it("reports the same line and Unicode column for text selection and diagnostics", () => {
+  const text = "标题\r\n🍃草稿\n";
+  const end = text.indexOf("稿");
+  expect(documentLocation(text, 0)).toEqual({start:0, end:0, line:1, column:1});
+  expect(documentLocation(text, end, end+1)).toEqual({start:end, end:end+1, line:2, column:3});
+  expect(documentLocation(text, text.length)).toMatchObject({line:3, column:1});
+});
 
 describe("parseSkillDocument", () => {
   it("parses YAML frontmatter and preserves the body", () => {
