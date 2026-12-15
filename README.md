@@ -12,7 +12,7 @@
 
 [![SkillSync 网页检查器：标出示例文档里重复的字段，并可定位到原文](docs/preview/online.png)](https://chumaniac.github.io/skillsync/)
 
-网页检查文档格式和必填项。用本机工具检查来源、权限和文件。
+网页检查文档格式和必填项。拖入一个 UTF-8 的 `.md` 文件（最多 24 KiB），或按 **Ctrl/⌘ + O** 打开。F8 定位可定位的错误，编辑后按 **Ctrl/⌘ + Enter** 复查，通过后按 **Ctrl/⌘ + S** 下载 SKILL.md 副本。文件只在浏览器内处理。用本机工具检查来源、权限和文件。
 
 ## 快速开始
 

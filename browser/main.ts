@@ -1,5 +1,7 @@
 import { parseSkillDocument, type ParseSkillDocumentResult } from "../src/domain/frontmatter";
 
+import { byteLimit, readMarkdown } from "./document";
+
 function repairInstruction(failure: Extract<ParseSkillDocumentResult, {ok: false}>): string {
   switch (failure.kind) {
     case "opening": return "在文档第一行单独写 ---，然后填写名称和描述。";
@@ -25,7 +27,18 @@ const message = document.querySelector<HTMLElement>("#message")!;
 const locate = document.querySelector<HTMLButtonElement>("#locate")!;
 let errorLocation: {start: number; end: number; line: number; column: number} | undefined;
 const panel = document.querySelector<HTMLElement>(".result-panel")!;
-function setState(value: string) { panel.dataset.state = value; }
+const save = document.querySelector<HTMLButtonElement>("#save-file")!;
+const open = document.querySelector<HTMLButtonElement>("#open-file")!;
+const picker = document.querySelector<HTMLInputElement>("#picker")!;
+const notice = document.querySelector<HTMLElement>("#notice")!;
+const filename = document.querySelector<HTMLElement>("#filename")!;
+let clean = "";
+let original = "";
+let reading = false;
+function setState(value: string) {
+  panel.dataset.state = value;
+  save.disabled = value !== "valid";
+}
 function resetLocation() {
   errorLocation = undefined;
   locate.hidden = true;
@@ -48,7 +61,7 @@ locate.addEventListener("click", () => {
 });
 const fields = document.querySelector<HTMLElement>("#fields")!;
 const example = "---\nname: inventory-check\ndescription: 对照清单核对库存。\n---\n\n先读取清单，再逐项核对应有与实收数量。";
-const byteLimit = 24 * 1024;
+
 const encoder = new TextEncoder();
 function tooLarge(value: string) {
   // Each UTF-16 code unit takes at most three bytes in UTF-8.
@@ -111,22 +124,106 @@ function check() {
     ? "请在两行 --- 之间填写 " + missing.join("、") + "。每个字段单独一行。"
     : "";
   const values = Object.entries(frontmatter).flatMap(([key,value]) => typeof value === "string" ? [[key,value]] : []);
-  values.push(["正文", [...body.trim()].length + " 字"]);
+  let count = 0;
+  for (const _char of body.trim()) count++;
+  values.push(["正文", count + " 字"]);
   for (const [key,value] of values) {
     const term = document.createElement("dt"), detail = document.createElement("dd");
     term.textContent = key; detail.textContent = value; fields.append(term,detail);
   }
 }
-input.value = example;
-input.addEventListener("input",clear);
+function loadDocument(name:string, text:string) {
+  filename.textContent = name;
+  input.value = text;
+  clean = input.value;
+  original = text;
+  input.scrollTop = 0;
+  input.setSelectionRange(0, 0);
+  notice.textContent = "";
+  check();
+}
+loadDocument("SKILL.md", example);
+input.addEventListener("input", () => {
+  notice.textContent = "";
+  clear();
+});
 function inspect() { check(); document.getElementById("result-heading")!.focus(); }
 document.querySelector("#check")!.addEventListener("click", inspect);
-input.addEventListener("keydown", event => { if ((event.metaKey || event.ctrlKey) && event.key === "Enter") { event.preventDefault(); inspect(); } });
+function canReplace() {
+  return input.value === clean || !input.value.trim() || window.confirm("当前编辑尚未下载，仍要替换吗？");
+}
 document.querySelector("#example")!.addEventListener("click", () => {
-  if (input.value.trim() && input.value !== example && !window.confirm("用示例替换当前文档？")) return;
-  input.value = example;
-  clear();
+  if (!canReplace()) return;
+  loadDocument("SKILL.md", example);
   input.focus();
+});
+async function importFile(files: FileList | null) {
+  if (!files?.length || reading) return;
+  if (files.length !== 1) {
+    notice.textContent = "请一次只打开一个 .md 文件。";
+    return;
+  }
+  const file = files[0]!;
+  reading = true;
+  open.disabled = true;
+  try {
+    const text = await readMarkdown(file);
+    if (!canReplace()) {
+      notice.textContent = "已取消，当前编辑已保留。";
+      return;
+    }
+    loadDocument(file.name, text);
+    notice.textContent = "已在本机打开并检查。";
+  } catch (error) {
+    notice.textContent = (error instanceof Error ? error.message : "文件读取失败。") + " 当前文档已保留。";
+  } finally {
+    reading = false;
+    open.disabled = false;
+  }
+}
+open.addEventListener("click", () => picker.click());
+picker.addEventListener("change", () => { void importFile(picker.files); picker.value = ""; });
+window.addEventListener("dragover", event => {
+  if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
+});
+window.addEventListener("drop", event => {
+  if (!event.dataTransfer?.types.includes("Files")) return;
+  event.preventDefault();
+  void importFile(event.dataTransfer.files);
+});
+save.addEventListener("click", () => {
+  if (save.disabled) return;
+  const text = input.value === clean ? original : input.value;
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], {type:"text/markdown;charset=utf-8"}));
+  link.download = "SKILL.md";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  clean = input.value;
+  original = text;
+  notice.textContent = "已请求下载 SKILL.md，原文件保持不变。";
+});
+window.addEventListener("keydown", event => {
+  if (event.isComposing || event.shiftKey || event.altKey) return;
+  if (event.key === "F8" && errorLocation) {
+    event.preventDefault();
+    locate.click();
+    return;
+  }
+  if (!event.metaKey && !event.ctrlKey) return;
+  const key = event.key.toLowerCase();
+  if (!["enter","o","s"].includes(key)) return;
+  event.preventDefault();
+  if (event.repeat) return;
+  if (key === "o") open.click();
+  else if (key === "enter") inspect();
+  else {
+    if (save.disabled) check();
+    if (save.disabled) {
+      notice.textContent = "请先修正问题再下载。";
+      document.getElementById("result-heading")!.focus();
+    } else save.click();
+  }
 });
 
 // Appearance follows the system until the reader chooses; only that choice is stored.
