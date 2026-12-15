@@ -65,4 +65,23 @@ describe("skillsync diff", () => {
     expect(result.stdout).toContain("routing-change");
     expect(result.stdout).toContain("provenance-change");
   });
+
+  it("keeps the v1 script direction and alias precedence across all diff flags", async () => {
+    const root = await mkdtemp(join(tmpdir(), "skillsync-diff-contract-"));
+    const a = await createSkill(join(root, "before"), "review", "Review.");
+    const b = await createSkill(join(root, "after"), "review", "Review.");
+    for (const [dir, name] of [[a,"old"],[b,"new"]] as const) {
+      await mkdir(join(dir, "scripts"));
+      await writeFile(join(dir, "scripts", name + ".txt"), name);
+      await writeFile(join(dir, name + ".md"), name);
+    }
+    const compare = (...args:string[]) => runCli(["diff", ...args, "--format", "json"]);
+    const result = await compare("--source", a, "--target", b);
+    expect(result.exitCode).toBe(0);
+    expect(await compare("--base", a, "--head", b)).toEqual(result);
+    expect(await compare("--before", a, "--after", b, "--base", b, "--head", a)).toEqual(result);
+    const changes = JSON.parse(result.stdout).changes;
+    expect(changes).toContainEqual(expect.objectContaining({evidence:[{added:"scripts/old.txt",removed:"scripts/new.txt"}]}));
+    expect(changes).toContainEqual(expect.objectContaining({evidence:[{added:"new.md",removed:"old.md"}]}));
+  });
 });

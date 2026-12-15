@@ -84,3 +84,6 @@ dd{margin:4px 0 16px;overflow-wrap:anywhere}
 }
 @media print{.theme-toggle,.actions{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+.batch{display:grid;gap:8px;margin-bottom:24px;color:var(--muted);font-size:13px;grid-template-columns:minmax(0,1fr)}
+.batch select{width:100%;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--control-line);color:var(--ink);background:var(--surface);font:inherit}

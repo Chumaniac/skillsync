@@ -1,6 +1,6 @@
 import { parseSkillDocument, type ParseSkillDocumentResult } from "../src/domain/frontmatter";
 
-import { byteLimit, readMarkdown } from "./document";
+import { byteLimit, readBatch } from "./document";
 
 function repairInstruction(failure: Extract<ParseSkillDocumentResult, {ok: false}>): string {
   switch (failure.kind) {
@@ -34,8 +34,16 @@ const notice = document.querySelector<HTMLElement>("#notice")!;
 const filename = document.querySelector<HTMLElement>("#filename")!;
 let clean = "";
 let original = "";
-let reading = false;
+const batch = document.querySelector<HTMLSelectElement>("#batch")!;
+let docs: Awaited<ReturnType<typeof readBatch>> = [];
+let selected = 0;
+let checked: string | undefined;
+
+function missingFields(fields: Record<string, unknown>) {
+  return ["name","description"].filter(key => typeof fields[key] !== "string" || !fields[key].trim());
+}
 function setState(value: string) {
+  if (value !== "valid") checked = undefined;
   panel.dataset.state = value;
   save.disabled = value !== "valid";
 }
@@ -98,12 +106,14 @@ function clear() {
   fields.replaceChildren();
 }
 function check() {
-  if (tooLarge(input.value)) {
+  const text = input.value;
+  if (text === checked) return;
+  if (tooLarge(text)) {
     oversized(); return;
   }
   resetLocation();
   fields.replaceChildren();
-  const parsed = parseSkillDocument(input.value);
+  const parsed = parseSkillDocument(text);
   if (!parsed.ok) {
     setState("error");
     status.textContent = "无法解析文档";
@@ -117,7 +127,8 @@ function check() {
     return;
   }
   const {frontmatter, body} = parsed.value;
-  const missing = ["name","description"].filter(key => typeof frontmatter[key] !== "string" || !frontmatter[key].trim());
+  const missing = missingFields(frontmatter);
+  if (!missing.length) checked = text;
   setState(missing.length ? "error" : "valid");
   status.textContent = missing.length ? "缺少必填内容" : "检查通过";
   message.textContent = missing.length
@@ -154,30 +165,41 @@ function canReplace() {
 }
 document.querySelector("#example")!.addEventListener("click", () => {
   if (!canReplace()) return;
+  docs = [];
+  batch.parentElement!.hidden = true;
   loadDocument("SKILL.md", example);
   input.focus();
 });
+batch.addEventListener("change", () => {
+  if (!canReplace()) { batch.selectedIndex = selected; return; }
+  selected = batch.selectedIndex;
+  const doc = docs[selected]!;
+  loadDocument(doc.name, doc.text);
+});
+
 async function importFile(files: FileList | null) {
-  if (!files?.length || reading) return;
-  if (files.length !== 1) {
-    notice.textContent = "请一次只打开一个 .md 文件。";
-    return;
-  }
-  const file = files[0]!;
-  reading = true;
+  if (!files?.length || open.disabled) return;
   open.disabled = true;
   try {
-    const text = await readMarkdown(file);
+    const incoming = await readBatch(files);
     if (!canReplace()) {
       notice.textContent = "已取消，当前编辑已保留。";
       return;
     }
-    loadDocument(file.name, text);
+    const choices = incoming.length === 1 ? [] : incoming.map(({name,text},i) => {
+      const result = parseSkillDocument(text.replace(/\r\n?/g,"\n"));
+      const ok = result.ok && !missingFields(result.value.frontmatter).length;
+      return new Option((i+1) + " · " + (ok ? "通过" : "需修改") + " · " + name, String(i));
+    });
+    docs = incoming;
+    selected = 0;
+    batch.replaceChildren(...choices);
+    batch.parentElement!.hidden = !choices.length;
+    loadDocument(docs[0]!.name, docs[0]!.text);
     notice.textContent = "已在本机打开并检查。";
   } catch (error) {
     notice.textContent = (error instanceof Error ? error.message : "文件读取失败。") + " 当前文档已保留。";
   } finally {
-    reading = false;
     open.disabled = false;
   }
 }
@@ -192,6 +214,7 @@ window.addEventListener("drop", event => {
   void importFile(event.dataTransfer.files);
 });
 save.addEventListener("click", () => {
+  check();
   if (save.disabled) return;
   const text = input.value === clean ? original : input.value;
   const link = document.createElement("a");
