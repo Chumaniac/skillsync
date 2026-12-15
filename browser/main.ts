@@ -160,7 +160,9 @@ function check() {
     fields.append(term,detail);
   }
 }
+let importing: AbortController | undefined;
 function loadDocument(name:string, text:string) {
+  importing?.abort();
   filename.textContent = name;
   input.value = text;
   clean = input.value;
@@ -173,6 +175,7 @@ function loadDocument(name:string, text:string) {
 }
 loadDocument("示例 · SKILL.md", example);
 input.addEventListener("input", () => {
+  importing?.abort();
   if (filename.textContent === "示例 · SKILL.md" && !docs.length) filename.textContent = "正在编辑 · SKILL.md";
   notice.textContent = "";
   clear();
@@ -199,8 +202,17 @@ batch.addEventListener("change", () => {
 async function importFile(files: FileList | null) {
   if (!files?.length || open.disabled) return;
   open.disabled = true;
+  const controller = new AbortController();
+  importing = controller;
+  notice.textContent = "正在读取文档…";
+  const timeout = setTimeout(() => controller.abort(new Error("文件读取超时，请重新选择。")), 10000);
   try {
-    const incoming = await readBatch(files);
+    const cancelled = new Promise<never>((_, reject) => {
+      controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true });
+    });
+    const incoming = await Promise.race([readBatch(files, controller.signal), cancelled]);
+    if (controller.signal.aborted) return;
+    importing = undefined;
     if (!canReplace()) {
       notice.textContent = "已取消，当前编辑已保留。";
       return;
@@ -217,8 +229,11 @@ async function importFile(files: FileList | null) {
     loadDocument(docs[0]!.name, docs[0]!.text);
     notice.textContent = "已检查所选文件，原件未修改。";
   } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") return;
     notice.textContent = (error instanceof Error ? error.message : "文件读取失败。") + " 当前文档已保留。";
   } finally {
+    clearTimeout(timeout);
+    importing = undefined;
     open.disabled = false;
   }
 }
