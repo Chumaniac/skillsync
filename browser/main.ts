@@ -4,12 +4,12 @@ import { byteLimit, readBatch } from "./document";
 
 function repairInstruction(failure: Extract<ParseSkillDocumentResult, {ok: false}>): string {
   switch (failure.kind) {
-    case "opening": return "在文档第一行单独写 ---，然后填写名称和描述。";
+    case "opening": return "第一行需要单独写 ---。下一行开始填写技能名称和用途说明。";
     case "closing": return "在必填项与正文之间，另起一行写 ---。";
     case "mapping": return "每行写一个字段，例如 name: inventory-check。";
     case "yaml":
       switch (failure.yamlCode) {
-        case "DUPLICATE_KEY": return "字段重复。请删除重复项或改名。";
+        case "DUPLICATE_KEY": return "同一项重复填写了。请合并内容，只保留一行。";
         case "TAB_AS_INDENT":
         case "BAD_INDENT": return "请用空格缩进，同级字段对齐。";
         case "MISSING_CHAR": return "请检查附近是否少了引号、冒号或括号。";
@@ -24,6 +24,7 @@ window.addEventListener("unhandledrejection", showPageError);
 const input = document.querySelector<HTMLTextAreaElement>("#source")!;
 const status = document.querySelector<HTMLElement>("#status")!;
 const message = document.querySelector<HTMLElement>("#message")!;
+const problemLine = document.querySelector<HTMLElement>("#problem-line")!;
 const locate = document.querySelector<HTMLButtonElement>("#locate")!;
 let errorLocation: {start: number; end: number; line: number; column: number} | undefined;
 const panel = document.querySelector<HTMLElement>(".result-panel")!;
@@ -48,6 +49,8 @@ function setState(value: string) {
   save.disabled = value !== "valid";
 }
 function resetLocation() {
+  problemLine.hidden = true;
+  problemLine.textContent = "";
   errorLocation = undefined;
   locate.hidden = true;
 }
@@ -102,7 +105,7 @@ function clear() {
   setState("idle");
   resetLocation();
   status.textContent = "";
-  message.textContent = "待检查";
+  message.textContent = "内容已修改，请重新检查后再下载。";
   fields.replaceChildren();
 }
 function check() {
@@ -116,10 +119,15 @@ function check() {
   const parsed = parseSkillDocument(text);
   if (!parsed.ok) {
     setState("error");
-    status.textContent = "无法解析文档";
+    status.textContent = "文件开头的格式有误";
     errorLocation = parsed.location;
     if (errorLocation) {
       message.textContent = "第 " + errorLocation.line + " 行，第 " + errorLocation.column + " 列。" + repairInstruction(parsed);
+      const start = text.lastIndexOf("\n", errorLocation.start - 1) + 1;
+      const end = text.indexOf("\n", errorLocation.start);
+      const line = text.slice(start, end < 0 ? undefined : end);
+      problemLine.textContent = line.length > 160 ? line.slice(0, 160) + "…" : line;
+      problemLine.hidden = !line.trim();
       locate.hidden = false;
     } else {
       message.textContent = repairInstruction(parsed);
@@ -130,17 +138,19 @@ function check() {
   const missing = missingFields(frontmatter);
   if (!missing.length) checked = text;
   setState(missing.length ? "error" : "valid");
-  status.textContent = missing.length ? "缺少必填内容" : "检查通过";
+  status.textContent = missing.length ? "请补全文件开头" : "格式检查通过";
   message.textContent = missing.length
-    ? "请在两行 --- 之间填写 " + missing.join("、") + "。每个字段单独一行。"
-    : "";
+    ? "请在两行 --- 之间填写" + missing.map(key => key === "name" ? "技能名称（name）" : "用途说明（description）").join("和") + "，每项各占一行。"
+    : "已找到名称和用途说明。可以下载副本，原文件不会改变。";
   const values = Object.entries(frontmatter).flatMap(([key,value]) => typeof value === "string" ? [[key,value]] : []);
   let count = 0;
   for (const _char of body.trim()) count++;
   values.push(["正文", count + " 字"]);
   for (const [key,value] of values) {
     const term = document.createElement("dt"), detail = document.createElement("dd");
-    term.textContent = key; detail.textContent = value; fields.append(term,detail);
+    term.textContent = key === "name" ? "技能名称" : key === "description" ? "用途说明" : key;
+    detail.textContent = value;
+    fields.append(term,detail);
   }
 }
 function loadDocument(name:string, text:string) {
@@ -153,21 +163,22 @@ function loadDocument(name:string, text:string) {
   notice.textContent = "";
   check();
 }
-loadDocument("SKILL.md", example);
+loadDocument("示例 · SKILL.md", example);
 input.addEventListener("input", () => {
+  if (filename.textContent === "示例 · SKILL.md" && !docs.length) filename.textContent = "正在编辑 · SKILL.md";
   notice.textContent = "";
   clear();
 });
 function inspect() { check(); document.getElementById("result-heading")!.focus(); }
 document.querySelector("#check")!.addEventListener("click", inspect);
 function canReplace() {
-  return input.value === clean || !input.value.trim() || window.confirm("当前编辑尚未下载，仍要替换吗？");
+  return input.value === clean || !input.value.trim() || window.confirm("还没有下载修改后的副本。放弃修改并打开另一份文档吗？");
 }
 document.querySelector("#example")!.addEventListener("click", () => {
   if (!canReplace()) return;
   docs = [];
   batch.parentElement!.hidden = true;
-  loadDocument("SKILL.md", example);
+  loadDocument("示例 · SKILL.md", example);
   input.focus();
 });
 batch.addEventListener("change", () => {
@@ -196,7 +207,7 @@ async function importFile(files: FileList | null) {
     batch.replaceChildren(...choices);
     batch.parentElement!.hidden = !choices.length;
     loadDocument(docs[0]!.name, docs[0]!.text);
-    notice.textContent = "已在本机打开并检查。";
+    notice.textContent = "已检查所选文件，原件未修改。";
   } catch (error) {
     notice.textContent = (error instanceof Error ? error.message : "文件读取失败。") + " 当前文档已保留。";
   } finally {
@@ -224,7 +235,7 @@ save.addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   clean = input.value;
   original = text;
-  notice.textContent = "已请求下载 SKILL.md，原文件保持不变。";
+  notice.textContent = "正在下载 SKILL.md 副本，原文件未修改。";
 });
 window.addEventListener("keydown", event => {
   if (event.isComposing || event.shiftKey || event.altKey) return;
