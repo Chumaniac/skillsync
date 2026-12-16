@@ -175,3 +175,7 @@ textarea.diagnostic-measure{line-height:1.9}
 .result-panel[data-state=valid] .verdict{background:color-mix(in srgb,var(--valid) 9%,var(--surface))}
 .result-panel #fields dd{font-weight:500}
 @media(max-width:860px){.doc-tools{padding:4px 10px}.doc-tools button{min-height:40px}}
+.result-panel{scroll-margin-top:16px}
+.result-panel[data-state=error] #message{color:var(--ink);line-height:1.7}
+.editor-panel.file-over{outline:3px solid var(--accent);outline-offset:3px}
+.editor-panel.file-over textarea{background:color-mix(in srgb,var(--accent) 8%,var(--surface))}

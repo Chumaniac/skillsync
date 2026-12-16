@@ -100,6 +100,7 @@ function resetLocation() {
   problemLine.textContent = "";
   errorLocation = undefined;
   locate.hidden = true;
+  locate.textContent = "跳到出错位置";
 }
 locate.addEventListener("click", () => {
   if (!errorLocation) return;
@@ -185,10 +186,25 @@ function check() {
   const missing = missingFields(frontmatter);
   if (!missing.length) checked = text;
   setState(missing.length ? "error" : "valid");
-  status.textContent = missing.length ? "请补全文件开头" : "格式检查通过";
-  message.textContent = missing.length
-    ? "请在两行 --- 之间填写" + missing.map(key => key === "name" ? "技能名称（name）" : "用途说明（description）").join("和") + "，每项各占一行。"
-    : "名称和用途已填写。下载副本会保留原文件。";
+  if (missing.length) {
+    const key = missing[0]!;
+    const header = text.slice(0, parsed.value.sourceRange.end);
+    // The parser has already delimited this block. Never search for keys in the body.
+    const existing = key === "name" ? /^name[ \t]*:[ \t]*/m.exec(header) : /^description[ \t]*:[ \t]*/m.exec(header);
+    const offset = existing ? existing.index + existing[0].length
+      : Object.hasOwn(frontmatter, key) ? header.indexOf("\n") + 1 : header.lastIndexOf("---");
+    errorLocation = documentLocation(text, offset);
+    const names = missing.map(field => field === "name" ? "技能名称" : "用途说明");
+    status.textContent = "请补全" + names.join("和");
+    message.textContent = key === "name"
+      ? "在开头填写技能名称，例如 name: inventory-check。" + (missing.length > 1 ? "下一行用 description 写明用途。" : "")
+      : "在开头用 description 写明这项技能能做什么，例如 description: 核对库存。";
+    locate.textContent = "跳到第 " + errorLocation.line + " 行填写";
+    locate.hidden = false;
+  } else {
+    status.textContent = "格式检查通过";
+    message.textContent = "名称和用途已填写。下载副本会保留原文件。";
+  }
   const values = Object.entries(frontmatter).flatMap(([key,value]) => typeof value === "string" ? [[key,value]] : []);
   let count = 0;
   for (const _char of body.trim()) count++;
@@ -212,7 +228,12 @@ expand.addEventListener("click", () => {
 });
 function focusResult() {
   setExpanded(false);
-  document.getElementById("result-heading")!.focus();
+  const heading = document.getElementById("result-heading")!;
+  heading.focus({preventScroll:true});
+  const last = locate.hidden ? message : locate;
+  if (heading.getBoundingClientRect().top < 0 || last.getBoundingClientRect().bottom > window.innerHeight) {
+    panel.scrollIntoView({block:"start", behavior:"instant"});
+  }
 }
 let importing: AbortController | undefined;
 function loadDocument(name:string, text:string) {
@@ -302,10 +323,20 @@ async function importFile(files: FileList | null) {
 }
 open.addEventListener("click", () => picker.click());
 picker.addEventListener("change", () => { void importFile(picker.files); picker.value = ""; });
+const editor = document.querySelector<HTMLElement>(".editor-panel")!;
+function endDrag() { editor.classList.remove("file-over"); }
 window.addEventListener("dragover", event => {
-  if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
+  if (!event.dataTransfer?.types.includes("Files")) return;
+  event.preventDefault();
+  editor.classList.add("file-over");
+});
+window.addEventListener("dragend", endDrag);
+window.addEventListener("blur", endDrag);
+window.addEventListener("dragleave", event => {
+  if (!event.relatedTarget) endDrag();
 });
 window.addEventListener("drop", event => {
+  endDrag();
   if (!event.dataTransfer?.types.includes("Files")) return;
   event.preventDefault();
   void importFile(event.dataTransfer.files);
