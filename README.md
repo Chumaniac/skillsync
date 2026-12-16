@@ -14,8 +14,8 @@
 
 | 版本 | 用途 | 下载 |
 | --- | --- | --- |
-| 工作台 | 检查整个技能文件夹，查看来源、声明的权限和文件变化 | [Windows x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.16/SkillSync-workbench-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.16/SkillSync-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.16/SkillSync-workbench-linux-x64.tar.gz) |
-| 轻量版 | 检查 SKILL.md 中名称和用途的格式 | [Windows x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.16/SkillSync-offline-windows-x64.zip) · [Linux x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.16/SkillSync-offline-linux-x64.tar.gz) |
+| 工作台 | 检查整个技能文件夹，查看来源、声明的权限和文件变化 | [Windows x64](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-workbench-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-workbench-linux-x64.tar.gz) |
+| 轻量版 | 检查 SKILL.md 中名称和用途的格式 | [Windows x64](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-offline-windows-x64.zip) · [Linux x64](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-offline-linux-x64.tar.gz) |
 
 Mac 工作台需 Apple 芯片和 macOS 13.5 或更高版本，采用本地签名，未经 Apple 公证。
 

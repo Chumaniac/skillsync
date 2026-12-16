@@ -54,6 +54,14 @@ html[data-navigation=collapsed] .workspace-shell{grid-template-columns:minmax(0,
 #toggle-navigation{font:inherit;min-height:34px;padding:4px 9px}
 @media(max-width:480px){.workspace-bar{padding:0 12px;gap:4px}.workspace-bar .workspace-status{display:none}.workspace-path{gap:7px}}
 
+.workspace-main .page-heading h1{font-size:clamp(24px,3vw,34px);letter-spacing:-.025em}
+.workspace-main .page-heading p{max-width:46em;line-height:1.8}
+.workspace-main .selection-options{gap:12px}
+.workspace-main .selection-options label{padding:16px;border-radius:12px}
+.workspace-main .selection-options label:has(input:checked){border-color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
+.workspace-main .result-summary{padding:20px;border-radius:12px;line-height:1.8}
+@media(max-width:720px){.workspace-main .selection-options label{padding:12px}}
+
 `;
 
 export const workbenchScript = `"use strict";
