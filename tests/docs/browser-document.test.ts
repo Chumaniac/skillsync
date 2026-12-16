@@ -1,5 +1,5 @@
 import { it, expect, vi } from "vitest";
-import { readMarkdown, readBatch, byteLimit } from "../../browser/document";
+import { readMarkdown, readBatch, byteLimit, copyName, editedMarkdown, nextProblem } from "../../browser/document";
 
 it("uses the byte limit before reading and handles multibyte text without running it", async () => {
   const text = "鱼".repeat(byteLimit / 3);
@@ -39,4 +39,19 @@ it("stops an interrupted batch before reading another document", async () => {
   const next = { ...first, name: "two.md", arrayBuffer: vi.fn(first.arrayBuffer) };
   await expect(readBatch([first, next], controller.signal)).rejects.toMatchObject({ name: "AbortError" });
   expect(next.arrayBuffer).not.toHaveBeenCalled();
+});
+
+it("cycles through unresolved files and skips the current document", () => {
+  expect(nextProblem(["idle", "valid", "error"], 0)).toBe(2);
+  expect(nextProblem(["idle", "valid", "error"], 2)).toBe(0);
+  expect(nextProblem(["valid", "error"], 1)).toBe(-1);
+  expect(nextProblem([], 0)).toBe(-1);
+});
+
+it("distinguishes duplicate names and preserves Windows line endings on edit", () => {
+  expect(copyName("SKILL.md", 0)).toBe("01-SKILL.md");
+  expect(copyName("SKILL.md", 1)).toBe("02-SKILL.md");
+  expect(copyName("核对/库存.md", 7)).toBe("08-核对_库存.md");
+  expect(editedMarkdown("a\r\nb", "c\nd\n")).toBe("c\r\nd\r\n");
+  expect(editedMarkdown("a\nb", "c\nd")).toBe("c\nd");
 });

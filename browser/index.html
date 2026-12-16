@@ -9,7 +9,13 @@
 <input type="file" id="picker" multiple accept=".md,text/markdown" hidden></div>
 <p id="page-error" class="page-error" role="alert" hidden>页面出错了，刷新后再试。</p>
 <p id="notice" role="status"></p>
-<label class="batch" hidden>切换文档<select id="batch"></select><span>切换文档会保留修改。关闭页面前，请分别下载副本。</span></label>
+<div class="batch" hidden>
+<label for="batch">切换文档</label>
+<select id="batch"></select>
+<div class="batch-actions"><span role="status" id="batch-summary"></span>
+<button type="button" class="secondary" id="next-problem" aria-keyshortcuts="Shift+F8" title="Shift + F8">下一份待处理</button></div>
+<span>切换时保留草稿。下载的副本按列表编号，原件不变。</span>
+</div>
 <div class="columns"><section class="editor-panel"><div class="panel-heading"><label for="source" id="filename">SKILL.md</label><span id="draft-state" hidden role="status"></span><button type="button" id="expand" aria-pressed="false" aria-controls="source" title="扩大编辑区，再按 Esc 返回">
 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg><span>专注编辑</span></button></div><nav class="doc-tools" aria-label="文档定位">
   <button type="button" id="to-start" aria-controls="source"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M12 20V9m-5 5 5-5 5 5"/></svg>开头</button>

@@ -39,3 +39,25 @@ export async function readBatch(input: ArrayLike<MarkdownFile>, signal?: AbortSi
   for (const file of files) docs.push({name:file.name, text:await decode(file, signal)});
   return docs;
 }
+
+export type DocumentState = "valid" | "error" | "idle";
+
+export function nextProblem(states: readonly DocumentState[], current: number) {
+  for (let step = 1; step < states.length; step++) {
+    const index = (current + step) % states.length;
+    if (states[index] !== "valid") return index;
+  }
+  return -1;
+}
+
+export function copyName(name: string, index: number) {
+  // Use the same position shown in the selector, even for identical SKILL.md names.
+  const base = name.replace(/\.md$/i, "").replace(/[^\p{L}\p{M}\p{N}_. -]/gu, "_").trim();
+  return String(index + 1).padStart(2, "0") + "-" + (Array.from(base).slice(0, 54).join("") || "SKILL") + ".md";
+}
+
+export function editedMarkdown(original: string, current: string) {
+  // Textareas normalize line breaks. Keep uniform CRLF documents usable on Windows.
+  return original.includes("\r\n") && !/\r(?!\n)|(?<!\r)\n/.test(original)
+    ? current.replace(/\n/g, "\r\n") : current;
+}

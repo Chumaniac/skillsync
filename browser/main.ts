@@ -1,6 +1,6 @@
 import { documentLocation, parseSkillDocument, type ParseSkillDocumentResult } from "../src/domain/frontmatter";
 
-import { byteLimit, readBatch } from "./document";
+import { byteLimit, copyName, editedMarkdown, nextProblem, readBatch, type DocumentState } from "./document";
 
 function repairInstruction(failure: Extract<ParseSkillDocumentResult, {ok: false}>): string {
   switch (failure.kind) {
@@ -63,6 +63,9 @@ let original = "";
 const batch = document.querySelector<HTMLSelectElement>("#batch")!;
 let docs: Awaited<ReturnType<typeof readBatch>> = [];
 let selected = 0;
+let states: DocumentState[] = [];
+const nextButton = document.querySelector<HTMLButtonElement>("#next-problem")!;
+const summary = document.querySelector<HTMLElement>("#batch-summary")!;
 // Batches hold at most eight documents. Index keys distinguish files with identical names.
 const drafts = new Map<number, string>();
 function beforeLeave(event: BeforeUnloadEvent) {
@@ -80,7 +83,14 @@ function updateDrafts() {
   tag.textContent = drafts.size ? drafts.size+" 份修改尚未下载" : "";
   const option = batch.options[selected];
   if (option) {
-    const state = panel.dataset.state === "valid" ? "通过" : panel.dataset.state === "error" ? "需修改" : "待检查";
+    const current = panel.dataset.state;
+    states[selected] = current === "valid" || current === "error" ? current : "idle";
+    const state = current === "valid" ? "通过" : current === "error" ? "需修改" : "待检查";
+    const passed = states.filter(item => item === "valid").length;
+    const failed = states.filter(item => item === "error").length;
+    const progress = passed+" 份通过 · "+failed+" 份需修改 · "+(states.length-passed-failed)+" 份待检查";
+    if (summary.textContent !== progress) summary.textContent = progress;
+    nextButton.disabled = nextProblem(states, selected) < 0;
     const label = (selected+1)+" · "+(drafts.has(selected)?"未下载 · ":"")+state+" · "+docs[selected]!.name;
     if (option.text !== label) option.text = label;
   }
@@ -273,6 +283,7 @@ function canReplace() {
 document.querySelector("#example")!.addEventListener("click", () => {
   if (!canReplace()) return;
   docs = [];
+  states = [];
   selected = 0;
   drafts.clear();
   batch.replaceChildren();
@@ -280,11 +291,20 @@ document.querySelector("#example")!.addEventListener("click", () => {
   loadDocument("示例 · SKILL.md", example);
   input.focus();
 });
-batch.addEventListener("change", () => {
-  if (!docs[batch.selectedIndex]) return;
-  selected = batch.selectedIndex;
-  const doc = docs[selected]!;
+function selectDocument(index: number) {
+  const doc = docs[index];
+  if (!doc) return;
+  selected = index;
+  batch.selectedIndex = index;
   loadDocument(doc.name, doc.text);
+}
+batch.addEventListener("change", () => selectDocument(batch.selectedIndex));
+nextButton.addEventListener("click", () => {
+  const next = nextProblem(states, selected);
+  if (next < 0) return;
+  selectDocument(next);
+  if (errorLocation) locate.click();
+  else focusResult();
 });
 
 async function importFile(files: FileList | null) {
@@ -305,13 +325,16 @@ async function importFile(files: FileList | null) {
       notice.textContent = "已取消，当前编辑已保留。";
       return;
     }
+    const results: DocumentState[] = [];
     const choices = incoming.length === 1 ? [] : incoming.map(({name,text},i) => {
       const result = parseSkillDocument(text.replace(/\r\n?/g,"\n"));
       const ok = result.ok && !missingFields(result.value.frontmatter).length;
+      results.push(ok ? "valid" : "error");
       return new Option((i+1) + " · " + (ok ? "通过" : "需修改") + " · " + name, String(i));
     });
     drafts.clear();
     docs = incoming;
+    states = results;
     selected = 0;
     batch.replaceChildren(...choices);
     batch.parentElement!.hidden = !choices.length;
@@ -348,21 +371,33 @@ window.addEventListener("drop", event => {
 });
 save.addEventListener("click", () => {
   check();
-  if (save.disabled) return;
-  const text = input.value === clean ? original : input.value;
+  if (save.disabled) { updateDrafts(); return; }
+  const text = input.value === clean ? original : editedMarkdown(original, input.value);
+  if (tooLarge(text)) {
+    notice.textContent = "保留原文件换行格式后超过 24 KiB。请缩短文档后再下载。";
+    updateDrafts();
+    return;
+  }
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([text], {type:"text/markdown;charset=utf-8"}));
-  link.download = "SKILL.md";
+  link.download = docs.length > 1 ? copyName(docs[selected]!.name, selected) : "SKILL.md";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   clean = input.value;
   original = text;
   if (docs[selected]) docs[selected]!.text = text;
   updateDrafts();
-  notice.textContent = "正在下载 SKILL.md 副本，原文件未修改。";
+  notice.textContent = "正在下载 "+link.download+" 副本，原文件未修改。";
 });
 window.addEventListener("keydown", event => {
-  if (event.isComposing || event.shiftKey || event.altKey) return;
+  if (event.isComposing || event.altKey) return;
+  if (event.shiftKey) {
+    if (event.key === "F8" && !event.metaKey && !event.ctrlKey && !nextButton.disabled && states.length) {
+      event.preventDefault();
+      if (!event.repeat) nextButton.click();
+    }
+    return;
+  }
   if (event.key === "Escape" && expand.getAttribute("aria-pressed") === "true") {
     setExpanded(false);
     input.focus();
@@ -381,7 +416,7 @@ window.addEventListener("keydown", event => {
   if (key === "o") open.click();
   else if (key === "enter") inspect();
   else {
-    if (save.disabled) check();
+    if (save.disabled) { check(); updateDrafts(); }
     if (save.disabled) {
       notice.textContent = "请先修正问题再下载。";
       focusResult();

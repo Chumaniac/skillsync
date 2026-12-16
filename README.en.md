@@ -24,7 +24,7 @@ Extract the workbench and run `Start.cmd` on Windows or `./start.sh` on Linux. K
 
 [![SkillSync showing a sample document and the results of its format check](docs/preview/online.png)](https://chumaniac.github.io/skillsync/)
 
-The browser checker parses a pasted `SKILL.md`. Use the workbench or CLI to inspect local folders and declared permissions. The page follows the system light or dark appearance, with a switch in the header; Ctrl/⌘ + Enter runs the check.
+The browser checker accepts pasted text or up to eight Markdown files. Press Shift + F8 to jump to the next file that needs attention. Drafts stay in the tab when you switch files. Batch downloads use the list number to distinguish files with the same name. Use the workbench or CLI to inspect local folders and declared permissions. The page follows the system light or dark appearance, with a switch in the header; Ctrl/⌘ + Enter runs the check.
 
 [![A terminal cloning SkillSync, building it and verifying the sample Skill](https://raw.githubusercontent.com/Chumaniac/skillsync/main/docs/assets/verify-demo.svg)](https://github.com/Chumaniac/skillsync/blob/main/docs/assets/verify-demo.svg)
 

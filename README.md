@@ -25,7 +25,7 @@ Windows 下请在脚本的「属性 → 安全」中核对谁有权修改文件�
 
 [![SkillSync 在左侧显示示例文档，右侧说明检查结果](docs/preview/online.png)](https://chumaniac.github.io/skillsync/)
 
-一次可选 1–8 份 UTF-8 编码的 `.md` 文件，每份最多 24 KiB，合计最多 96 KiB。切换文件前请下载修改后的副本。按 Ctrl/⌘ + O 打开文件，Ctrl/⌘ + Enter 复查，Ctrl/⌘ + S 下载。
+一次可选 1–8 份 UTF-8 编码的 `.md` 文件，每份最多 24 KiB，合计最多 96 KiB。切换文件会保留本页草稿。按 Shift + F8 跳到下一份待处理的文档，多文件下载按列表编号区分同名副本。请在关闭页面前下载修改。按 Ctrl/⌘ + O 打开文件，Ctrl/⌘ + Enter 复查，Ctrl/⌘ + S 下载。
 
 ## 命令行快速开始
 

@@ -179,3 +179,8 @@ textarea.diagnostic-measure{line-height:1.9}
 .result-panel[data-state=error] #message{color:var(--ink);line-height:1.7}
 .editor-panel.file-over{outline:3px solid var(--accent);outline-offset:3px}
 .editor-panel.file-over textarea{background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+
+.batch-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.batch-actions button{min-height:44px;padding:8px 12px}
+.batch-actions span{font-variant-numeric:tabular-nums}
+@media(max-width:480px){.batch-actions button{width:100%;justify-content:center}}
