@@ -45,6 +45,27 @@ let original = "";
 const batch = document.querySelector<HTMLSelectElement>("#batch")!;
 let docs: Awaited<ReturnType<typeof readBatch>> = [];
 let selected = 0;
+// Batches hold at most eight documents. Index keys distinguish files with identical names.
+const drafts = new Map<number, string>();
+function beforeLeave(event: BeforeUnloadEvent) {
+  event.preventDefault();
+  event.returnValue = "";
+}
+function updateDrafts() {
+  if (input.value !== clean) drafts.set(selected, input.value);
+  else drafts.delete(selected);
+  if (drafts.size) window.addEventListener("beforeunload", beforeLeave);
+  else window.removeEventListener("beforeunload", beforeLeave);
+  const tag = document.querySelector<HTMLElement>("#draft-state")!;
+  tag.hidden = !drafts.size;
+  tag.textContent = drafts.size ? drafts.size+" 份修改尚未下载" : "";
+  const option = batch.options[selected];
+  if (option) {
+    const state = panel.dataset.state === "valid" ? "通过" : panel.dataset.state === "error" ? "需修改" : "待检查";
+    const label = (selected+1)+" · "+(drafts.has(selected)?"未下载 · ":"")+state+" · "+docs[selected]!.name;
+    if (option.text !== label) option.text = label;
+  }
+}
 let checked: string | undefined;
 
 function missingFields(fields: Record<string, unknown>) {
@@ -167,11 +188,14 @@ function loadDocument(name:string, text:string) {
   input.value = text;
   clean = input.value;
   original = text;
+  const draft = drafts.get(selected);
+  if (draft !== undefined) input.value = draft;
   input.scrollTop = 0;
   input.setSelectionRange(0, 0);
   showPosition();
   notice.textContent = "";
   check();
+  updateDrafts();
 }
 loadDocument("示例 · SKILL.md", example);
 input.addEventListener("input", () => {
@@ -179,21 +203,25 @@ input.addEventListener("input", () => {
   if (filename.textContent === "示例 · SKILL.md" && !docs.length) filename.textContent = "正在编辑 · SKILL.md";
   notice.textContent = "";
   clear();
+  updateDrafts();
 });
-function inspect() { check(); document.getElementById("result-heading")!.focus(); }
+function inspect() { check(); updateDrafts(); document.getElementById("result-heading")!.focus(); }
 document.querySelector("#check")!.addEventListener("click", inspect);
 function canReplace() {
-  return input.value === clean || !input.value.trim() || window.confirm("还没有下载修改后的副本。放弃修改并打开另一份文档吗？");
+  return !drafts.size || window.confirm("仍有 "+drafts.size+" 份修改尚未下载。放弃这些修改并继续吗？");
 }
 document.querySelector("#example")!.addEventListener("click", () => {
   if (!canReplace()) return;
   docs = [];
+  selected = 0;
+  drafts.clear();
+  batch.replaceChildren();
   batch.parentElement!.hidden = true;
   loadDocument("示例 · SKILL.md", example);
   input.focus();
 });
 batch.addEventListener("change", () => {
-  if (!canReplace()) { batch.selectedIndex = selected; return; }
+  if (!docs[batch.selectedIndex]) return;
   selected = batch.selectedIndex;
   const doc = docs[selected]!;
   loadDocument(doc.name, doc.text);
@@ -222,6 +250,7 @@ async function importFile(files: FileList | null) {
       const ok = result.ok && !missingFields(result.value.frontmatter).length;
       return new Option((i+1) + " · " + (ok ? "通过" : "需修改") + " · " + name, String(i));
     });
+    drafts.clear();
     docs = incoming;
     selected = 0;
     batch.replaceChildren(...choices);
@@ -258,6 +287,8 @@ save.addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   clean = input.value;
   original = text;
+  if (docs[selected]) docs[selected]!.text = text;
+  updateDrafts();
   notice.textContent = "正在下载 SKILL.md 副本，原文件未修改。";
 });
 window.addEventListener("keydown", event => {

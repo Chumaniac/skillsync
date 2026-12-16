@@ -114,3 +114,7 @@ dd{margin:4px 0 16px;overflow-wrap:anywhere}
  #source,textarea.diagnostic-measure{font-size:16px}
  #source{min-height:216px;height:30vh}
 }
+
+.editor-panel .panel-heading{flex-wrap:wrap;gap:8px}
+#draft-state{color:var(--accent);background:var(--surface-2);border:1px solid var(--control-line);border-radius:8px;padding:4px 8px;font-size:13px;font-variant-numeric:tabular-nums}
+.batch select{min-width:0;text-overflow:ellipsis}

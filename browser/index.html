@@ -9,8 +9,8 @@
 <input type="file" id="picker" multiple accept=".md,text/markdown" hidden></div>
 <p id="page-error" class="page-error" role="alert" hidden>页面出错了，刷新后再试。</p>
 <p id="notice" role="status"></p>
-<label class="batch" hidden>切换文档<select id="batch"></select><span>切换时会打开原文。请先下载修改后的副本。</span></label>
-<div class="columns"><section class="editor-panel"><div class="panel-heading"><label for="source" id="filename">SKILL.md</label><small id="limit">单份最多 24 KiB</small></div><textarea id="source" aria-describedby="limit" maxlength="24576" spellcheck="false"></textarea>
+<label class="batch" hidden>切换文档<select id="batch"></select><span>切换文档会保留修改。关闭页面前，请分别下载副本。</span></label>
+<div class="columns"><section class="editor-panel"><div class="panel-heading"><label for="source" id="filename">SKILL.md</label><span id="draft-state" hidden role="status"></span><small id="limit">单份最多 24 KiB</small></div><textarea id="source" aria-describedby="limit" maxlength="24576" spellcheck="false"></textarea>
 <div class="editor-info"><span id="position"></span><span>Ctrl / ⌘ + Enter 检查</span></div>
 <div class="actions"><button id="check" aria-keyshortcuts="Control+Enter Meta+Enter">检查文档</button><button id="save-file" class="secondary" aria-keyshortcuts="Control+s Meta+s" title="检查通过后下载 · Ctrl/⌘ + S" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>下载副本</button><button id="example" class="secondary">查看示例</button></div><p class="capacity">支持 .md 文件，一次最多 8 份，共 96 KiB。</p></section>
 <section class="result-panel" aria-live="polite" data-state="idle"><div class="panel-heading"><h2 id="result-heading" tabindex="-1">检查结果</h2><span class="result-indicator" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10l4 4 8-8"/></svg></span></div><strong id="status"></strong><p id="message">待检查</p><button id="locate" type="button" aria-keyshortcuts="F8" title="F8" class="secondary" hidden>跳到出错位置</button><pre id="problem-line" hidden></pre><dl id="fields"></dl>
