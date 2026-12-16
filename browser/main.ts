@@ -181,9 +181,24 @@ function check() {
     fields.append(term,detail);
   }
 }
+const expand = document.querySelector<HTMLButtonElement>("#expand")!;
+function setExpanded(active: boolean) {
+  document.getElementById("workspace")!.classList.toggle("expanded", active);
+  expand.setAttribute("aria-pressed", String(active));
+  expand.querySelector("span")!.textContent = active ? "退出专注" : "专注编辑";
+}
+expand.addEventListener("click", () => {
+  setExpanded(expand.getAttribute("aria-pressed") !== "true");
+  input.focus();
+});
+function focusResult() {
+  setExpanded(false);
+  document.getElementById("result-heading")!.focus();
+}
 let importing: AbortController | undefined;
 function loadDocument(name:string, text:string) {
   importing?.abort();
+  setExpanded(false);
   filename.textContent = name;
   input.value = text;
   clean = input.value;
@@ -205,7 +220,7 @@ input.addEventListener("input", () => {
   clear();
   updateDrafts();
 });
-function inspect() { check(); updateDrafts(); document.getElementById("result-heading")!.focus(); }
+function inspect() { check(); updateDrafts(); focusResult(); }
 document.querySelector("#check")!.addEventListener("click", inspect);
 function canReplace() {
   return !drafts.size || window.confirm("仍有 "+drafts.size+" 份修改尚未下载。放弃这些修改并继续吗？");
@@ -293,6 +308,11 @@ save.addEventListener("click", () => {
 });
 window.addEventListener("keydown", event => {
   if (event.isComposing || event.shiftKey || event.altKey) return;
+  if (event.key === "Escape" && expand.getAttribute("aria-pressed") === "true") {
+    setExpanded(false);
+    input.focus();
+    return;
+  }
   if (event.key === "F8" && errorLocation) {
     event.preventDefault();
     locate.click();
@@ -309,7 +329,7 @@ window.addEventListener("keydown", event => {
     if (save.disabled) check();
     if (save.disabled) {
       notice.textContent = "请先修正问题再下载。";
-      document.getElementById("result-heading")!.focus();
+      focusResult();
     } else save.click();
   }
 });
