@@ -222,9 +222,24 @@ describe("workbench interactions", () => {
     await ui.click("verify");expect(ui.get("contract-error").textContent).toContain("清单");expect(ui.get("contract").focused).toBe(true);
     expect(ui.actions).not.toContain("select");
   });
+  it("names the checked path and separates file checks from permission to run", async () => {
+    const ui = await page();
+    await ui.click("verify");
+    expect(ui.get("summary-context").textContent).toContain("/synthetic/review");
+    expect(ui.get("summary-scope").textContent).toContain("未运行");
+    expect(ui.get("summary-scope").textContent).toContain("权限");
+    ui.get("mode-artifacts").checked = true;
+    ui.get("mode-artifacts").onchange?.();
+    ui.get("contract").value = "/synthetic/checks.yaml";
+    await ui.click("verify");
+    expect(ui.get("summary-context").textContent).toContain("/synthetic/checks.yaml");
+    expect(ui.get("summary-scope").textContent).toContain("清单");
+  });
+
   it("keeps a historical summary read-only and explicitly starts a fresh scoped verification", async () => {
     const ui=await page();await ui.click("verify");await ui.click("nav-history");
     await ui.get("history-list").children[0].children[1].onclick?.();
+    expect(ui.get("summary-scope").textContent).toContain("当时");
     expect(ui.get("summary-title").textContent).toContain("只读");expect(ui.get("plan").hidden).toBe(true);expect(ui.get("plan").disabled).toBe(true);
     const count=ui.actions.length;await ui.click("plan");expect(ui.actions.length).toBe(count);
     await ui.click("result-recheck");expect(ui.get("task-single").hidden).toBe(false);expect(ui.get("result").hidden).toBe(false);
