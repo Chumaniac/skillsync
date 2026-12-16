@@ -100,7 +100,6 @@ function resetLocation() {
   problemLine.textContent = "";
   errorLocation = undefined;
   locate.hidden = true;
-  locate.textContent = "跳到出错位置";
 }
 locate.addEventListener("click", () => {
   if (!errorLocation) return;
@@ -176,6 +175,7 @@ function check() {
       const line = text.slice(start, end < 0 ? undefined : end);
       problemLine.textContent = line.length > 160 ? line.slice(0, 160) + "…" : line;
       problemLine.hidden = !line.trim();
+      locate.textContent = "跳到出错位置";
       locate.hidden = false;
     } else {
       message.textContent = repairInstruction(parsed);
@@ -229,6 +229,11 @@ expand.addEventListener("click", () => {
 function focusResult() {
   setExpanded(false);
   const heading = document.getElementById("result-heading")!;
+  // Only errors need both the explanation and the repair action in view.
+  if (panel.dataset.state !== "error") {
+    heading.focus();
+    return;
+  }
   heading.focus({preventScroll:true});
   const last = locate.hidden ? message : locate;
   if (heading.getBoundingClientRect().top < 0 || last.getBoundingClientRect().bottom > window.innerHeight) {
