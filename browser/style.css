@@ -158,3 +158,15 @@ textarea.diagnostic-measure{line-height:1.9}
  #fields{margin:0 16px 16px}
 }
 .editor-panel .capacity{margin:0 20px 18px}
+
+.doc-tools{display:flex;align-items:center;gap:4px;padding:6px 16px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.doc-tools button{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--accent);background:transparent;min-height:34px;padding:4px 10px;border:0;box-shadow:none}
+.doc-tools button:hover{background:var(--hover)}
+#line-count{margin-left:auto;font:13px var(--mono);color:var(--muted)}
+#source,textarea.diagnostic-measure{font-family:var(--mono);line-height:2;tab-size:2}
+#source{background:linear-gradient(to right,var(--surface-2) 8px,var(--surface) 8px);caret-color:var(--accent)}
+#source:focus{box-shadow:inset 3px 0 var(--accent)}
+.result-panel .verdict{border:1px solid color-mix(in srgb,currentColor 10%,transparent);padding:20px}
+.result-panel[data-state=valid] .verdict{background:color-mix(in srgb,var(--valid) 9%,var(--surface))}
+.result-panel #fields dd{font-weight:500}
+@media(max-width:860px){.doc-tools{padding:4px 10px}.doc-tools button{min-height:40px}}

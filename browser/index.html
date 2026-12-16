@@ -11,7 +11,11 @@
 <p id="notice" role="status"></p>
 <label class="batch" hidden>切换文档<select id="batch"></select><span>切换文档会保留修改。关闭页面前，请分别下载副本。</span></label>
 <div class="columns"><section class="editor-panel"><div class="panel-heading"><label for="source" id="filename">SKILL.md</label><span id="draft-state" hidden role="status"></span><button type="button" id="expand" aria-pressed="false" aria-controls="source" title="扩大编辑区，再按 Esc 返回">
-<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg><span>专注编辑</span></button></div><textarea id="source" aria-describedby="limit" maxlength="24576" spellcheck="false"></textarea>
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg><span>专注编辑</span></button></div><nav class="doc-tools" aria-label="文档定位">
+  <button type="button" id="to-start" aria-controls="source"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M12 20V9m-5 5 5-5 5 5"/></svg>开头</button>
+  <button type="button" id="to-end" aria-controls="source"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14M12 4v11m-5-5 5 5 5-5"/></svg>末尾</button>
+  <span id="line-count"></span>
+</nav><textarea id="source" aria-describedby="limit" maxlength="24576" spellcheck="false"></textarea>
 <div class="editor-info"><span id="position"></span><span>Ctrl / ⌘ + Enter 检查</span></div>
 <div class="actions"><button id="check" aria-keyshortcuts="Control+Enter Meta+Enter">检查文档</button><button id="save-file" class="secondary" aria-keyshortcuts="Control+s Meta+s" title="检查通过后下载 · Ctrl/⌘ + S" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>下载副本</button><button id="example" class="secondary">载入示例</button></div><p id="limit" class="capacity">每份最多 24 KiB，最多 8 份，合计 96 KiB。检查目录权限请用桌面版。</p></section>
 <section class="result-panel" aria-live="polite" data-state="idle"><div class="panel-heading"><h2 id="result-heading" tabindex="-1">检查结果</h2><span class="result-indicator" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10l4 4 8-8"/></svg></span></div><div class="verdict"><strong id="status"></strong><p id="message">待检查</p></div><button id="locate" type="button" aria-keyshortcuts="F8" title="F8" class="secondary" hidden>跳到出错位置</button><pre id="problem-line" hidden></pre><dl id="fields"></dl>

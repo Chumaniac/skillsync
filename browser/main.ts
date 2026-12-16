@@ -23,6 +23,24 @@ window.addEventListener("error", showPageError);
 window.addEventListener("unhandledrejection", showPageError);
 const input = document.querySelector<HTMLTextAreaElement>("#source")!;
 const position = document.querySelector<HTMLElement>("#position")!;
+const lineCount = document.querySelector<HTMLElement>("#line-count")!;
+function countLines() {
+  const text = input.value;
+  let lines = 1;
+  for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) lines++;
+  const label = lines + " 行";
+  if (lineCount.textContent !== label) lineCount.textContent = label;
+}
+for (const id of ["to-start", "to-end"]) {
+  document.getElementById(id)!.addEventListener("click", () => {
+    const end = id === "to-end";
+    const offset = end ? input.value.length : 0;
+    input.focus();
+    input.setSelectionRange(offset, offset);
+    input.scrollTop = end ? input.scrollHeight : 0;
+    showPosition();
+  });
+}
 function showPosition() {
   const {line, column} = documentLocation(input.value, input.selectionStart);
   const label = `第 ${line} 行，第 ${column} 列`;
@@ -52,6 +70,7 @@ function beforeLeave(event: BeforeUnloadEvent) {
   event.returnValue = "";
 }
 function updateDrafts() {
+  countLines();
   if (input.value !== clean) drafts.set(selected, input.value);
   else drafts.delete(selected);
   if (drafts.size) window.addEventListener("beforeunload", beforeLeave);
