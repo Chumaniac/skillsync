@@ -113,3 +113,35 @@ pre,.change{font:13px/1.7 var(--mono);white-space:pre-wrap;overflow-wrap:anywher
 #workspace textarea {font:14px/1.86 ui-monospace,Menlo,monospace;tab-size:2}
 #workspace .editor-panel:focus-within {border-color:var(--accent)}
 @media(max-width:700px){#workspace .workspace-heading{flex-wrap:wrap}#workspace textarea{font-size:16px}#workspace .columns{gap:12px}}
+
+/* Press feedback stays local to the control. No permanent animation layers. */
+@media (hover:hover) {
+ body :is(#open-file,#check,#save-file,#apply-name):not(:disabled,[aria-disabled=true]):hover {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 2px 4px rgb(0 0 0 / .12);
+ }
+}
+body :is(#open-file,#check,#save-file,#apply-name):not(:disabled,[aria-disabled=true]):active {
+ box-shadow: inset 0 1px 3px rgb(0 0 0 / .2);
+}
+body :is(button,[role=button],a):focus-visible {outline-offset:3px}
+body :is(button,[role=button])[aria-busy=true] {cursor:progress}
+@media (prefers-reduced-motion:no-preference) {
+ body :is(button, [role=button], #open-file,#check,#save-file,#apply-name) {
+  transition: background-color 160ms, color 160ms, border-color 160ms, box-shadow 180ms, opacity 160ms, scale 200ms cubic-bezier(.2,.85,.32,1.2);
+ }
+ body :is(button, [role=button], #open-file,#check,#save-file,#apply-name):not(:disabled,[aria-disabled=true]):active {
+  scale:.98; transition-duration:75ms;
+ }
+ @keyframes reveal-surface {from{opacity:.5;translate:0 5px}}
+ body :is(#notice:not(:empty),.result-panel[data-state=error],#undo-name,#apply-name):not([hidden]) {animation:reveal-surface 200ms cubic-bezier(.18,.78,.25,1)}
+}
+@media (prefers-reduced-motion:reduce) {
+ body :is(button, [role=button], #open-file,#check,#save-file,#apply-name) {transition:none}
+ body :is(button, [role=button], #open-file,#check,#save-file,#apply-name):not(:disabled,[aria-disabled=true]):active {scale:1}
+}
+
+.workspace-heading {flex-wrap:wrap;gap:8px}
+.workspace-heading > div {flex:1 1 300px}
+#stop-read:focus-visible {outline:3px solid currentColor}
+#open-file[aria-busy=true]{opacity:.62;cursor:progress}
+.result-panel:focus-within {box-shadow:0 0 0 3px color-mix(in srgb,currentColor 8%,transparent)}
