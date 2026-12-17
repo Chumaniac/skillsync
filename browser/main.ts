@@ -304,6 +304,13 @@ function focusResult() {
   }
 }
 let importing: AbortController | undefined;
+const stopRead = document.querySelector<HTMLButtonElement>('#stop-read')!;
+function cancelRead() {
+  if (!importing || importing.signal.aborted) return;
+  importing.abort();
+  notice.textContent = '已取消读取，当前文档和修改已保留。';
+}
+stopRead.addEventListener('click', cancelRead);
 function loadDocument(name:string, text:string) {
   importing?.abort();
   setExpanded(false);
@@ -370,6 +377,8 @@ nextButton.addEventListener("click", () => {
 async function importFile(files: FileList | null) {
   if (!files?.length || open.disabled) return;
   open.disabled = true;
+  open.setAttribute('aria-busy', 'true');
+  stopRead.hidden = false;
   const controller = new AbortController();
   importing = controller;
   notice.textContent = "正在读取文档…";
@@ -406,7 +415,11 @@ async function importFile(files: FileList | null) {
   } finally {
     clearTimeout(timeout);
     importing = undefined;
+    const returnFocus = document.activeElement === stopRead;
     open.disabled = false;
+    open.removeAttribute('aria-busy');
+    stopRead.hidden = true;
+    if (returnFocus) open.focus();
   }
 }
 open.addEventListener("click", () => picker.click());
@@ -453,6 +466,11 @@ save.addEventListener("click", () => {
 });
 window.addEventListener("keydown", event => {
   if (event.isComposing || event.altKey) return;
+  if (event.key === 'Escape' && importing) {
+    event.preventDefault();
+    cancelRead();
+    return;
+  }
   if (event.shiftKey) {
     if (event.key === "F8" && !event.metaKey && !event.ctrlKey && !nextButton.disabled && states.length) {
       event.preventDefault();
