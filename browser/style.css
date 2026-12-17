@@ -82,3 +82,34 @@ pre,.change{font:13px/1.7 var(--mono);white-space:pre-wrap;overflow-wrap:anywher
  .batch-actions{flex-wrap:wrap}
 }
 @media print{button,.doc-tools,.actions,header a{display:none}}
+:where(button, [role=button], .button, .action) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms, border-color 160ms, color 160ms, opacity 200ms, scale 200ms;
+}
+:is(button, [role=button], .button, .action):not(:disabled, [aria-disabled=true]):active { scale: .98; }
+:is(button, [role=button], .button, .action):is(:disabled, [aria-disabled=true]) { opacity: .4; cursor: not-allowed; }
+:is(button, [role=button], .button, a, input, textarea, select, summary):focus-visible {
+  outline: 3px solid color-mix(in srgb, currentColor 40%, transparent);
+  outline-offset: 3px;
+}
+:is(button, .button, .action) > svg { pointer-events: none; flex-shrink: 0; }
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes enter-content { from { opacity: .45; translate: 0 4px; } }
+  :is(.result-panel[data-state=ready],.format-guide[open] pre,.batch:not([hidden])):not([hidden]) { animation: enter-content 180ms ease-out; }
+}
+@media (prefers-reduced-motion:reduce) {
+  :is(button, [role=button], .button, .action) { transition: none; }
+  :is(button, [role=button], .button, .action):not(:disabled, [aria-disabled=true]):active { scale: 1; }
+}
+#workspace .workspace-heading { align-items:center;gap:16px;padding-bottom:18px }
+.workspace-heading h1 { letter-spacing:-.04em;font-size:clamp(25px,3vw,38px) }
+#workspace :is(#check,#open-file,.actions button){min-height:44px;border-radius:12px;font-weight:600;font-size:14px;padding:8px 16px}
+#workspace #check {background:var(--ink);color:var(--paper)}
+#workspace #check:hover {opacity:.86}
+#workspace .columns {gap:clamp(20px,3vw,44px)}
+#workspace .result-panel {border:0;background:transparent;box-shadow:none;padding-inline:0}
+#workspace .editor-panel {border-radius:14px;box-shadow:0 2px 8px rgb(15 22 31 / .04)}
+#workspace textarea {font:14px/1.86 ui-monospace,Menlo,monospace;tab-size:2}
+#workspace .editor-panel:focus-within {border-color:var(--accent)}
+@media(max-width:700px){#workspace .workspace-heading{flex-wrap:wrap}#workspace textarea{font-size:16px}#workspace .columns{gap:12px}}
