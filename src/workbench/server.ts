@@ -146,9 +146,11 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
         return send(res,200,{cancelled:true,operationId:currentOperation.id});
       }
       if(req.url === "/api/example") {
-        const path=fileURLToPath(new URL("../../fixtures/product/trust-loop/review",import.meta.url));
+        // Windows may launch the app below an 8.3 alias. Resolve only our install root.
+        const installation = await realpath(fileURLToPath(new URL("../../", import.meta.url)));
+        const path = join(installation, "fixtures", "product", "trust-loop", "review");
         const info=await lstat(path);
-        if(!info.isDirectory()||info.isSymbolicLink())throw new WorkbenchStateError("示例目录不可用，请选择自己的 Skill 目录。");
+        if(!info.isDirectory()||info.isSymbolicLink()||await realpath(path)!==path)throw new WorkbenchStateError("示例目录不可用，请选择自己的 Skill 目录。");
         return send(res,200,{path});
       }
       if(req.url === "/api/history/json") {

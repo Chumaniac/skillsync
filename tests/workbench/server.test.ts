@@ -116,7 +116,8 @@ describe("real CLI graphical workbench", () => {
 
   it("fills a fixed example and exports saved JSON without another verification or mutation", async () => {
     const {api,base,root}=await setup();
-    const example=await api("example");expect(example.status).toBe(200);expect(example.data.path).toContain("fixtures/product/trust-loop/review");
+    const example=await api("example");expect(example.status).toBe(200);expect(example.data.path).toContain(join("fixtures","product","trust-loop","review"));
+    expect((await api("select",{path:example.data.path,kind:"skill"})).status).toBe(200);
     await api("select",{path:root,kind:"skill"});
     const verified=await api("verify");expect(verified.status).toBe(200);
     const filesBefore=(await readdir(join(base,"state"))).sort();
