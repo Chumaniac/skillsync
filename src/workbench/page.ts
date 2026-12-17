@@ -199,7 +199,7 @@ button.primary,#choose,#choose-contract {
 }
 :is(#choose,#choose-contract) { border: 1px solid color-mix(in srgb,currentColor 18%,transparent); background: transparent; color: inherit; }
 :is(#choose,#choose-contract):not(:disabled):hover { background: rgb(128 128 128 / .1); }
-:is(#load-example,.task-nav button) { min-height: 32px; padding: 4px 10px; border-radius: 8px; }
+:where(#load-example,.task-nav button) { padding: 4px 10px; border-radius: 8px; }
 :is(#load-example,.task-nav button):not(:disabled):hover { background-color: rgb(128 128 128 / .12); }
 @media (prefers-reduced-motion:no-preference) {
   @keyframes enter-content { from { opacity: .45; translate: 0 4px; } }
@@ -246,6 +246,9 @@ main>section,#task-single,.check-side,.check-tools { grid-column:1;grid-row:auto
  .workspace-main{margin:0 auto}
  .workspace-shell:has(.app-sidebar[hidden]){display:block}
 }
+@media(max-width:899px),(pointer:coarse) {
+ .app-sidebar button,.workspace-main button,#task-batch button,#task-history #history-list button {min-height:44px}
+}
 @media(max-width:899px) {
  .workspace-main{padding:20px}
  .app-sidebar{padding:12px 18px;gap:10px;flex-wrap:wrap}
@@ -253,7 +256,7 @@ main>section,#task-single,.check-side,.check-tools { grid-column:1;grid-row:auto
  .page-heading{gap:12px}
  .page-heading .tray{width:84px}
  .page-heading h1{font-size:24px}
- .task-nav button{padding:6px;min-height:40px}
+ .task-nav button{padding:6px}
  .task-nav{max-width:100%;gap:3px}
  .page-heading details{font-size:13px}
  #task-single .selection-options label{padding:11px}
