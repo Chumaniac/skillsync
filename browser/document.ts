@@ -61,3 +61,26 @@ export function editedMarkdown(original: string, current: string) {
   return original.includes("\r\n") && !/\r(?!\n)|(?<!\r)\n/.test(original)
     ? current.replace(/\n/g, "\r\n") : current;
 }
+
+// Only offer a change for a plain, single-line name whose source matches the
+// parser. Do not rewrite quoted escapes, block scalars, aliases or the body.
+export function nameSuggestion(header: string, name: string) {
+  if (!/^[A-Za-z0-9 _-]+$/.test(name)) return;
+  const after = name.trim().toLowerCase().replace(/[ _-]+/g, "-").replace(/^-|-$/g, "");
+  if (!after || after.length > 64 || name === after) return;
+  const match = /^name[ \t]*:[ \t]*(["']?)/m.exec(header);
+  if (!match) return;
+  const start = match.index + match[0].length;
+  if (!header.startsWith(name + match[1], start)) return;
+  const rest = header.slice(start + name.length + match[1].length);
+  if (!/^[ \t]*(?:#[^\r\n]*)?(?:\r?\n|$)/.test(rest)) return;
+  return {start, end: start + name.length, after};
+}
+
+export function nameIssue(name: string) {
+  if (Array.from(name).length > 64) return "名称最多 64 个字符，请缩短名称。";
+  if (name !== name.toLowerCase() || !/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(name)) {
+    return "用小写字母、数字和单个短横线分隔单词。首尾不要加短横线。";
+  }
+  return "";
+}

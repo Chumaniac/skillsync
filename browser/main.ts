@@ -1,6 +1,6 @@
 import { documentLocation, parseSkillDocument, type ParseSkillDocumentResult } from "../src/domain/frontmatter";
 
-import { byteLimit, copyName, editedMarkdown, nextProblem, readBatch, type DocumentState } from "./document";
+import { byteLimit, copyName, editedMarkdown, nameSuggestion, nameIssue, nextProblem, readBatch, type DocumentState } from "./document";
 
 function repairInstruction(failure: Extract<ParseSkillDocumentResult, {ok: false}>): string {
   switch (failure.kind) {
@@ -96,6 +96,48 @@ function updateDrafts() {
   }
 }
 let checked: string | undefined;
+const suggestion = document.getElementById("suggestion")!;
+const tryFix = document.getElementById("try-fix")!;
+const applyName = document.getElementById("apply-name")!;
+const undoName = document.getElementById("undo-name")!;
+let beforeName: string | undefined;
+
+function forgetFix() {
+  beforeName = undefined;
+  undoName.hidden = true;
+  applyName.onclick = null;
+  suggestion.hidden = true;
+  tryFix.hidden = true;
+}
+
+function suggestName(text: string, header: string, name: string) {
+  const change = nameSuggestion(header, name);
+  if (!change) return;
+  const proposed = text.slice(0,change.start) + change.after + text.slice(change.end);
+  const result = parseSkillDocument(proposed);
+  if (!result.ok || result.value.frontmatter.name !== change.after || tooLarge(editedMarkdown(original, proposed))) return;
+  const where = documentLocation(text, change.start, change.end);
+  errorLocation = where;
+  locate.textContent = "定位到第 "+where.line+" 行";
+  locate.hidden = false;
+  suggestion.hidden = false;
+  document.getElementById("old-name")!.textContent = name;
+  document.getElementById("new-name")!.textContent = change.after;
+  applyName.onclick = () => {
+    if (input.value !== text) return;
+    input.setRangeText(change.after, change.start, change.end, "select");
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+    inspect();
+    beforeName = text;
+    undoName.hidden = false;
+  };
+}
+undoName.onclick = () => {
+  if (beforeName === undefined) return;
+  input.value = beforeName;
+  input.dispatchEvent(new Event("input",{bubbles:true}));
+  inspect();
+};
 
 function missingFields(fields: Record<string, unknown>) {
   return ["name","description"].filter(key => typeof fields[key] !== "string" || !fields[key].trim());
@@ -106,6 +148,7 @@ function setState(value: string) {
   save.disabled = value !== "valid";
 }
 function resetLocation() {
+  forgetFix();
   problemLine.hidden = true;
   problemLine.textContent = "";
   errorLocation = undefined;
@@ -213,7 +256,17 @@ function check() {
     locate.hidden = false;
   } else {
     status.textContent = "格式检查通过";
-    message.textContent = "名称和用途已填写。下载副本会保留原文件。";
+    const name = String(frontmatter.name);
+    const advice = nameIssue(name);
+    const longDescription = Array.from(String(frontmatter.description)).length > 1024;
+    if (advice || longDescription) {
+      status.textContent = "可以读取，建议调整";
+      message.textContent = [advice, longDescription ? "用途说明最多 1024 个字符，请精简。" : ""].filter(Boolean).join(" ");
+      if (advice) suggestName(text, text.slice(0,parsed.value.sourceRange.end), name);
+    } else {
+      message.textContent = "名称和用途已填写。未运行技能脚本。";
+      tryFix.hidden = docs.length !== 0 || text !== example;
+    }
   }
   const values = Object.entries(frontmatter).flatMap(([key,value]) => typeof value === "string" ? [[key,value]] : []);
   let count = 0;
@@ -255,6 +308,8 @@ function loadDocument(name:string, text:string) {
   importing?.abort();
   setExpanded(false);
   filename.textContent = name;
+  checked = undefined;
+  forgetFix();
   input.value = text;
   clean = input.value;
   original = text;
@@ -291,6 +346,11 @@ document.querySelector("#example")!.addEventListener("click", () => {
   loadDocument("示例 · SKILL.md", example);
   input.focus();
 });
+tryFix.onclick = () => {
+  if (docs.length || input.value !== example) return;
+  loadDocument("命名示例 · SKILL.md", example.replace("inventory-check", "Inventory_Check"));
+  focusResult();
+};
 function selectDocument(index: number) {
   const doc = docs[index];
   if (!doc) return;
@@ -383,6 +443,8 @@ save.addEventListener("click", () => {
   link.download = docs.length > 1 ? copyName(docs[selected]!.name, selected) : "SKILL.md";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  beforeName = undefined;
+  undoName.hidden = true;
   clean = input.value;
   original = text;
   if (docs[selected]) docs[selected]!.text = text;

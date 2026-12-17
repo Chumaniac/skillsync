@@ -1,5 +1,5 @@
 import { it, expect, vi } from "vitest";
-import { readMarkdown, readBatch, byteLimit, copyName, editedMarkdown, nextProblem } from "../../browser/document";
+import { readMarkdown, readBatch, byteLimit, copyName, editedMarkdown, nextProblem, nameIssue, nameSuggestion } from "../../browser/document";
 
 it("uses the byte limit before reading and handles multibyte text without running it", async () => {
   const text = "鱼".repeat(byteLimit / 3);
@@ -54,4 +54,17 @@ it("distinguishes duplicate names and preserves Windows line endings on edit", (
   expect(copyName("核对/库存.md", 7)).toBe("08-核对_库存.md");
   expect(editedMarkdown("a\r\nb", "c\nd\n")).toBe("c\r\nd\r\n");
   expect(editedMarkdown("a\nb", "c\nd")).toBe("c\nd");
+});
+
+it("offers a precise optional name edit without altering comments or instructions", () => {
+  const original = '---\r\nname: "Inventory_Check"  # display\r\n---\r\nname: Inventory_Check';
+  const edit = nameSuggestion(original.slice(0, original.lastIndexOf("---")), "Inventory_Check")!;
+  expect(original.slice(0,edit.start)+edit.after+original.slice(edit.end))
+    .toBe(original.replace('"Inventory_Check"', '"inventory-check"'));
+  expect(nameSuggestion("---\nname: >\n  Bad Name\n---", "Bad Name")).toBeUndefined();
+  expect(nameSuggestion("---\nname: *alias\n---", "Bad Name")).toBeUndefined();
+  expect(nameSuggestion("---\nname: ----\n---", "----")).toBeUndefined();
+  expect(nameIssue("库存-核对")).toBe("");
+  expect(nameIssue("a".repeat(64))).toBe("");
+  for (const name of ["A", "a b", "-start", "end-", "a--b", "a".repeat(65)]) expect(nameIssue(name)).toBeTruthy();
 });

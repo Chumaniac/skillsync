@@ -56,6 +56,8 @@ node dist/cli/index.js verify --path fixtures/product/trust-loop/review --target
 | [网页版](https://chumaniac.github.io/skillsync/) | 粘贴进来的 `SKILL.md` 文档，语法错误会标出行和列 |
 | 本机命令行与工作台 | 整个目录、权限和交付物 |
 
+网页可预览简单命名修改，例如将 `Inventory_Check` 改为 `inventory-check`。点「采用建议并复查」后可以撤销。请同时核对所在文件夹的名称。[Agent Skills 规范](https://agentskills.io/specification)中的命名与长度建议不会阻止你下载原有文档。
+
 网页版跟随系统的浅色或深色外观，也可以用右上角的按钮切换；Ctrl/⌘ + Enter 开始检查。
 
 运行 `node dist/cli/index.js gui` 打开本机工作台，加 `--state-dir <目录>` 指定报告保存的位置。工作台默认未启用技能执行。
