@@ -162,6 +162,21 @@ describe("workbench interactions", () => {
     await ui.click("nav-single");expect(ui.get("apply").disabled).toBe(false);
   });
 
+  it("prevents a reversed timeline from presenting regressions as fixes", async () => {
+    const ui=await page();
+    const before="11111111-1111-4111-8111-111111111111",after="22222222-2222-4222-8222-222222222222";
+    ui.get("history-compare-before").value=before;ui.get("history-compare-after").value=after;
+    ui.respond("history/compare",{schema:"skillsync.history-comparison/v1",kind:"skill",status:"compared",
+      before:{id:before,createdAt:"2026-01-02T00:00:00Z"},after:{id:after,createdAt:"2026-01-01T00:00:00Z"},
+      counts:{added:0,ongoing:0,resolved:0,changed:0},details:[],detailsTotal:0,detailsTruncated:false,
+      readOnly:true,execution:"not-run",provenance:"not-authenticated"});
+    await ui.click("history-compare");
+    expect(ui.get("history-compare-result").hidden).toBe(true);
+    expect(ui.get("history-reorder").hidden).toBe(false);
+    ui.get("history-compare-after").events.get("input")?.();
+    expect(ui.get("history-reorder").hidden).toBe(true);
+  });
+
   it("keeps unavailable history comparison distinct from zero changes", async () => {
     const ui=await page();const before="11111111-1111-4111-8111-111111111111",after="22222222-2222-4222-8222-222222222222";
     ui.get("history-compare-before").value=before;ui.get("history-compare-after").value=after;
