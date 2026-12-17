@@ -35,7 +35,7 @@ section{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:1
 button:disabled,button.secondary:disabled{cursor:not-allowed;color:var(--muted);background:var(--surface-2);border-color:var(--line)}
 textarea{display:block;width:100%;height:clamp(280px,36vh,460px);min-height:200px;max-height:70vh;padding:24px;resize:vertical;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--surface-2);color:var(--ink);font:14px/1.8 var(--mono);tab-size:2}
 textarea.diagnostic-measure{position:fixed;inset-inline-start:-9999px;visibility:hidden;height:1px;min-height:0;overflow:hidden;border:0;resize:none}
-#limit{flex:none;margin-inline-start:auto;color:var(--muted);font-size:12px}
+#limit{flex:none;color:var(--muted);font-size:12px}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:16px 24px 24px}
 .editor-info{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 24px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;background:var(--surface-2);border-bottom:1px solid var(--line)}
 #source{background:var(--surface)}
