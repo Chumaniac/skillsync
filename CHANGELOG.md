@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keep each document’s selection and reading position when switching files and jump directly to the next unsaved edit.
+- Check timestamps before labeling history changes. If two checks are reversed, offer to compare them in chronological order.
+
 - Fix the frontmatter split: only LF and CRLF end a delimiter line. A closing `---` was also recognised after U+2028, U+2029 or a bare CR, so a field written after such a character was read as body text. Documents on ordinary line endings parse exactly as before.
 - Add a dark appearance to the online document check page. It follows the system and can be switched with the button in the header; only that choice is stored in the browser.
 - Shorten the online document check page: a one-line introduction, and no first-use guide, size hint or scope note. The 24 KiB limit is reported when a document exceeds it.

@@ -69,6 +69,10 @@ const nextButton = document.querySelector<HTMLButtonElement>("#next-problem")!;
 const summary = document.querySelector<HTMLElement>("#batch-summary")!;
 // Batches hold at most eight documents. Index keys distinguish files with identical names.
 const drafts = new Map<number, string>();
+const positions = new Map<number, {
+  start: number; end: number; direction: HTMLTextAreaElement["selectionDirection"]; top: number; left: number;
+}>();
+const nextDraft = document.querySelector<HTMLButtonElement>("#next-draft")!;
 function beforeLeave(event: BeforeUnloadEvent) {
   event.preventDefault();
   event.returnValue = "";
@@ -83,6 +87,8 @@ function updateDrafts() {
   const tag = document.querySelector<HTMLElement>("#draft-state")!;
   tag.hidden = !drafts.size;
   tag.textContent = drafts.size ? drafts.size+" 份修改尚未下载" : "";
+  nextDraft.hidden = drafts.size === 0;
+  nextDraft.disabled = drafts.size === 1 && drafts.has(selected);
   const option = batch.options[selected];
   if (option) {
     const current = panel.dataset.state;
@@ -356,6 +362,7 @@ document.querySelector("#example")!.addEventListener("click", () => {
   states = [];
   selected = 0;
   drafts.clear();
+  positions.clear();
   batch.replaceChildren();
   batch.parentElement!.hidden = true;
   loadDocument("示例 · SKILL.md", example);
@@ -368,11 +375,30 @@ tryFix.onclick = () => {
 };
 function selectDocument(index: number) {
   const doc = docs[index];
-  if (!doc) return;
+  if (!doc || selected === index) return;
+  positions.set(selected, { start: input.selectionStart, end: input.selectionEnd,
+    direction: input.selectionDirection, top: input.scrollTop, left: input.scrollLeft });
   selected = index;
   batch.selectedIndex = index;
   loadDocument(doc.name, doc.text);
+  const pos = positions.get(index);
+  if (pos) {
+    input.setSelectionRange(pos.start, pos.end, pos.direction);
+    input.scrollTop = pos.top;
+    input.scrollLeft = pos.left;
+    showPosition();
+  }
 }
+nextDraft.addEventListener("click", () => {
+  for (let step = 1; step < docs.length; step++) {
+    const index = (selected + step) % docs.length;
+    if (drafts.has(index)) {
+      selectDocument(index);
+      input.focus();
+      return;
+    }
+  }
+});
 batch.addEventListener("change", () => selectDocument(batch.selectedIndex));
 function goToProblem(direction: 1 | -1) {
   const next = nextProblem(states, selected, direction);
@@ -413,6 +439,7 @@ async function importFile(files: FileList | null) {
       return new Option((i+1) + " · " + stateLabels[state] + " · " + name, String(i));
     });
     drafts.clear();
+    positions.clear();
     docs = incoming;
     states = results;
     selected = 0;
