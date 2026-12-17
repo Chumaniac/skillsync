@@ -384,7 +384,7 @@ async function loadHistory(newest=false, filters=historyFilters, offset=newest?0
  for(const item of data.items){const row=document.createElement('p'), label=document.createElement('span'), button=document.createElement('button');
  label.textContent=item.label;
  const stamp=document.createElement('time');
- stamp.textContent=({verify:'检查',plan:'修复计划','apply-intent':'应用请求',apply:'应用回执'}[item.kind])+'　'+new Date(item.createdAt).toLocaleString('zh-CN',{hour12:false});
+ stamp.textContent=({verify:'检查',plan:'修复计划','apply-intent':'应用请求',apply:'应用回执'}[item.kind])+' · '+new Date(item.createdAt).toLocaleString('zh-CN',{hour12:false});
  label.append(stamp); button.type='button';button.className='history-open';button.textContent=item.kind==='verify'?'查看并设为基线':'查看'; button.disabled=busy||historyLoading;
  button.onclick=async()=>{lock(true,true);try{const data=await api('history/open',{id:item.id}); selected=null;planId=null;baselineId=data.baselineId||null;historyId=data.id;$('root').value=data.selection.path;$('kind').value=data.selection.kind;$('contract').value=data.selection.contract||'';$('delivery').checked=data.selection.delivery;syncMode();$('confirm').checked=false;setFix(false);$('plan').hidden=true;revealResult('history');showReport(data.html);showComparison(data.comparison);showTaskSummary(data.summary);status('正在查看历史记录；点击“核验目录”检查当前文件。');}catch(e){status(e.message);}finally{lock(false);}};
  row.setAttribute('data-history-id',item.id);row.append(label,button);
