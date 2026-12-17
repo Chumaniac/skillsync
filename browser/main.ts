@@ -64,6 +64,7 @@ const batch = document.querySelector<HTMLSelectElement>("#batch")!;
 let docs: Awaited<ReturnType<typeof readBatch>> = [];
 let selected = 0;
 let states: DocumentState[] = [];
+const prevButton = document.querySelector<HTMLButtonElement>("#prev-problem")!;
 const nextButton = document.querySelector<HTMLButtonElement>("#next-problem")!;
 const summary = document.querySelector<HTMLElement>("#batch-summary")!;
 // Batches hold at most eight documents. Index keys distinguish files with identical names.
@@ -72,6 +73,7 @@ function beforeLeave(event: BeforeUnloadEvent) {
   event.preventDefault();
   event.returnValue = "";
 }
+const stateLabels = {valid:"通过", advice:"建议调整", error:"需修改", idle:"待检查"};
 function updateDrafts() {
   countLines();
   if (input.value !== clean) drafts.set(selected, input.value);
@@ -84,13 +86,15 @@ function updateDrafts() {
   const option = batch.options[selected];
   if (option) {
     const current = panel.dataset.state;
-    states[selected] = current === "valid" || current === "error" ? current : "idle";
-    const state = current === "valid" ? "通过" : current === "error" ? "需修改" : "待检查";
+    const result = current === "valid" ? (panel.dataset.advice === "true" ? "advice" : "valid") : current === "error" ? "error" : "idle";
+    states[selected] = result;
+    const state = stateLabels[result];
     const passed = states.filter(item => item === "valid").length;
     const failed = states.filter(item => item === "error").length;
-    const progress = passed+" 份通过 · "+failed+" 份需修改 · "+(states.length-passed-failed)+" 份待检查";
+    const advice = states.filter(item => item === "advice").length;
+    const progress = passed+" 份通过 · "+failed+" 份需修改"+(advice ? " · "+advice+" 份建议调整" : "")+" · "+(states.length-passed-failed-advice)+" 份待检查";
     if (summary.textContent !== progress) summary.textContent = progress;
-    nextButton.disabled = nextProblem(states, selected) < 0;
+    prevButton.disabled = nextButton.disabled = nextProblem(states, selected) < 0;
     const label = (selected+1)+" · "+(drafts.has(selected)?"未下载 · ":"")+state+" · "+docs[selected]!.name;
     if (option.text !== label) option.text = label;
   }
@@ -142,7 +146,11 @@ undoName.onclick = () => {
 function missingFields(fields: Record<string, unknown>) {
   return ["name","description"].filter(key => typeof fields[key] !== "string" || !fields[key].trim());
 }
+function suggestions(fields: Record<string, unknown>) {
+  return [nameIssue(String(fields.name)), Array.from(String(fields.description)).length > 1024 ? "用途说明最多 1024 个字符，请精简。" : ""].filter(Boolean);
+}
 function setState(value: string) {
+  panel.dataset.advice = "false";
   if (value !== "valid") checked = undefined;
   panel.dataset.state = value;
   save.disabled = value !== "valid";
@@ -257,12 +265,12 @@ function check() {
   } else {
     status.textContent = "格式检查通过";
     const name = String(frontmatter.name);
-    const advice = nameIssue(name);
-    const longDescription = Array.from(String(frontmatter.description)).length > 1024;
-    if (advice || longDescription) {
+    const advice = suggestions(frontmatter);
+    if (advice.length) {
+      panel.dataset.advice = "true";
       status.textContent = "可以读取，建议调整";
-      message.textContent = [advice, longDescription ? "用途说明最多 1024 个字符，请精简。" : ""].filter(Boolean).join(" ");
-      if (advice) suggestName(text, text.slice(0,parsed.value.sourceRange.end), name);
+      message.textContent = advice.join(" ");
+      if (nameIssue(name)) suggestName(text, text.slice(0,parsed.value.sourceRange.end), name);
     } else {
       message.textContent = "名称和用途已填写。未运行技能脚本。";
       tryFix.hidden = docs.length !== 0 || text !== example;
@@ -366,13 +374,15 @@ function selectDocument(index: number) {
   loadDocument(doc.name, doc.text);
 }
 batch.addEventListener("change", () => selectDocument(batch.selectedIndex));
-nextButton.addEventListener("click", () => {
-  const next = nextProblem(states, selected);
+function goToProblem(direction: 1 | -1) {
+  const next = nextProblem(states, selected, direction);
   if (next < 0) return;
   selectDocument(next);
   if (errorLocation) locate.click();
   else focusResult();
-});
+}
+prevButton.addEventListener("click", () => goToProblem(-1));
+nextButton.addEventListener("click", () => goToProblem(1));
 
 async function importFile(files: FileList | null) {
   if (!files?.length || open.disabled) return;
@@ -397,9 +407,10 @@ async function importFile(files: FileList | null) {
     const results: DocumentState[] = [];
     const choices = incoming.length === 1 ? [] : incoming.map(({name,text},i) => {
       const result = parseSkillDocument(text.replace(/\r\n?/g,"\n"));
-      const ok = result.ok && !missingFields(result.value.frontmatter).length;
-      results.push(ok ? "valid" : "error");
-      return new Option((i+1) + " · " + (ok ? "通过" : "需修改") + " · " + name, String(i));
+      const state = !result.ok || missingFields(result.value.frontmatter).length ? "error"
+        : suggestions(result.value.frontmatter).length ? "advice" : "valid";
+      results.push(state);
+      return new Option((i+1) + " · " + stateLabels[state] + " · " + name, String(i));
     });
     drafts.clear();
     docs = incoming;

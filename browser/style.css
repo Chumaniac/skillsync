@@ -145,3 +145,8 @@ body :is(button,[role=button])[aria-busy=true] {cursor:progress}
 #stop-read:focus-visible {outline:3px solid currentColor}
 #open-file[aria-busy=true]{opacity:.62;cursor:progress}
 .result-panel:focus-within {box-shadow:0 0 0 3px color-mix(in srgb,currentColor 8%,transparent)}
+.batch{grid-template-columns:auto minmax(0,1fr);background:var(--surface-2);padding:12px;border-radius:12px}
+.batch-actions{flex-wrap:wrap;gap:8px}
+.batch-actions button{flex:1 1 auto;min-height:40px}
+#batch-summary{flex:1 0 100%;font-variant-numeric:tabular-nums}
+@media (max-width:460px){.batch{grid-template-columns:minmax(0,1fr)}.batch-actions button{min-height:44px;padding-inline:8px}}

@@ -46,6 +46,9 @@ it("cycles through unresolved files and skips the current document", () => {
   expect(nextProblem(["idle", "valid", "error"], 2)).toBe(0);
   expect(nextProblem(["valid", "error"], 1)).toBe(-1);
   expect(nextProblem([], 0)).toBe(-1);
+  expect(nextProblem(["valid", "advice", "valid"], 2)).toBe(1);
+  expect(nextProblem(["idle", "error", "valid", "error"], 0, -1)).toBe(3);
+  expect(nextProblem(["idle", "error", "valid", "error"], 3, -1)).toBe(1);
 });
 
 it("distinguishes duplicate names and preserves Windows line endings on edit", () => {
