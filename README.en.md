@@ -17,8 +17,8 @@ Check the source, declared permissions and compatibility of a local AI skill bef
 
 | Edition | Windows x64 | Mac (Apple silicon) | Linux x64 |
 | --- | --- | --- | --- |
-| Workbench for local folders | [ZIP](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.16/SkillSync-workbench-windows-x64.zip) | [App](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.16/SkillSync-macos-arm64.zip) | [tar.gz](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.16/SkillSync-workbench-linux-x64.tar.gz) |
-| Offline SKILL.md checker | [ZIP](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.16/SkillSync-offline-windows-x64.zip) | — | [tar.gz](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.16/SkillSync-offline-linux-x64.tar.gz) |
+| Workbench for local folders | [ZIP](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-workbench-windows-x64.zip) | [App](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-macos-arm64.zip) | [tar.gz](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-workbench-linux-x64.tar.gz) |
+| Offline SKILL.md checker | [ZIP](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-offline-windows-x64.zip) | — | [tar.gz](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-offline-linux-x64.tar.gz) |
 
 Extract the workbench and run `Start.cmd` on Windows or `./start.sh` on Linux. Keep the terminal open. To review Windows write access, open the script’s Properties → Security tab.
 
