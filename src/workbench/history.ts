@@ -18,6 +18,7 @@ const taskKind = z.enum(["verify","plan","apply-intent","apply"]);
 const filtersSchema = z.object({
   query: z.string().max(128).refine(value => !/[\\/\p{Cc}]/u.test(value)).default("").transform(value => value.trim().toLowerCase()),
   kind: taskKind.optional(),
+  comparableOnly: z.boolean().optional(),
   exitCode: z.number().int().min(0).max(4).optional(),
 }).strict();
 const absolutePath = z.string().min(1).max(4096).refine(v => isAbsolute(v) && !/[\p{Cc}]/u.test(v));
@@ -91,9 +92,10 @@ export class WorkbenchHistory {
     if(!Number.isInteger(offset)||offset<0||offset>=MAX_FILES)throw new Error("历史页码无效。");
     const parsed=filtersSchema.safeParse(filters);
     if(!parsed.success)throw new WorkbenchStateError("历史筛选条件无效，请使用目录名、任务类型和退出码 0–4。");
-    const {query,kind,exitCode}=parsed.data;
+    const {query,kind,exitCode,comparableOnly}=parsed.data;
     const {summaries,unavailable,recovery,capacity}=await this.historySnapshot();
     const matches=summaries.filter(row=>(!query||row.label.toLowerCase().includes(query))
+      &&(!comparableOnly || "previousId" in row)
       &&(!kind||row.kind===kind)&&(exitCode===undefined||row.exitCode===exitCode));
     return {items:matches.slice(offset,offset+12),total:matches.length,offset,unavailable,recovery,capacity};
   }
@@ -135,15 +137,15 @@ export class WorkbenchHistory {
     const recovery = [...incomplete].sort().map(id => ({ id, status: 'incomplete-material' as const, readOnly: true }));
     rows.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||b.id.localeCompare(a.id));
     // Pair before filtering or paging. Never send paths, contract names or inode identities to the list.
-    const previous=new Map<string,{id:string;createdAt:string}>();
+    const previous=new Map<string,{id:string;createdAt:string;ambiguous:boolean}>();
     const summaries=rows.reverse().map(({id,createdAt,kind,selection,exitCode,baselineId,parentId})=>{
       const summary={id,createdAt,kind,label:selection.path.split(/[\\/]/).filter(Boolean).at(-1)??"",exitCode,baselineId,parentId};
       if(kind!=="verify")return summary;
       const key=JSON.stringify(selection);
       const earlier=previous.get(key);
-      previous.set(key,{id,createdAt});
+      previous.set(key,{id,createdAt,ambiguous:earlier?.createdAt===createdAt});
       // UUID order alone does not establish chronology for two simultaneous runs.
-      return earlier && earlier.createdAt<createdAt ? {...summary, previousId:earlier.id, previousAt:earlier.createdAt} : summary;
+      return earlier && !earlier.ambiguous && earlier.createdAt<createdAt ? {...summary, previousId:earlier.id, previousAt:earlier.createdAt} : summary;
     }).reverse();
     return {summaries,unavailable,recovery,capacity:{files:entries.length,bytes,maxFiles:MAX_FILES,maxBytes:MAX_STATE}};
   }

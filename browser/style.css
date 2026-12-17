@@ -150,3 +150,8 @@ body :is(button,[role=button])[aria-busy=true] {cursor:progress}
 .batch-actions button{flex:1 1 auto;min-height:40px}
 #batch-summary{flex:1 0 100%;font-variant-numeric:tabular-nums}
 @media (max-width:460px){.batch{grid-template-columns:minmax(0,1fr)}.batch-actions button{min-height:44px;padding-inline:8px}}
+
+.checklist-export {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;justify-content:space-between}
+.checklist-export span {flex:1 1 200px;font-size:13px}
+#export-batch {min-height:44px;white-space:nowrap}
+@media(max-width:480px){#export-batch{width:100%}}

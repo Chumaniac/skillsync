@@ -1,6 +1,6 @@
 import { documentLocation, parseSkillDocument, type ParseSkillDocumentResult } from "../src/domain/frontmatter";
 
-import { byteLimit, copyName, editedMarkdown, nameSuggestion, nameIssue, nextProblem, readBatch, type DocumentState } from "./document";
+import { batchChecklist, byteLimit, copyName, editedMarkdown, nameSuggestion, nameIssue, nextProblem, readBatch, type DocumentState } from "./document";
 
 function repairInstruction(failure: Extract<ParseSkillDocumentResult, {ok: false}>): string {
   switch (failure.kind) {
@@ -453,6 +453,21 @@ window.addEventListener("drop", event => {
   event.preventDefault();
   void importFile(event.dataTransfer.files);
 });
+function downloadFile(contents: string, type: string, filename: string) {
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(new Blob([contents], {type: type + ";charset=utf-8"}));
+  link.href = url;
+  link.download = filename;
+  try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+document.querySelector("#export-batch")!.addEventListener("click", () => {
+  if (docs.length < 2 || importing) return;
+  check();
+  updateDrafts();
+  const files = batchChecklist(docs, states, drafts);
+  downloadFile(JSON.stringify({version:1, files}, null, 2), "application/json", "skillsync-checklist.json");
+  notice.textContent = "已导出 " + files.length + " 份文件的检查清单。清单不含正文，修改过的文档请单独下载。";
+});
 save.addEventListener("click", () => {
   check();
   if (save.disabled) { updateDrafts(); return; }
@@ -462,18 +477,15 @@ save.addEventListener("click", () => {
     updateDrafts();
     return;
   }
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([text], {type:"text/markdown;charset=utf-8"}));
-  link.download = docs.length > 1 ? copyName(docs[selected]!.name, selected) : "SKILL.md";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  const copy = docs.length > 1 ? copyName(docs[selected]!.name, selected) : "SKILL.md";
+  downloadFile(text, "text/markdown", copy);
   beforeName = undefined;
   undoName.hidden = true;
   clean = input.value;
   original = text;
   if (docs[selected]) docs[selected]!.text = text;
   updateDrafts();
-  notice.textContent = "正在下载 "+link.download+" 副本，原文件未修改。";
+  notice.textContent = "正在下载 "+copy+" 副本，原文件未修改。";
 });
 window.addEventListener("keydown", event => {
   if (event.isComposing || event.altKey) return;

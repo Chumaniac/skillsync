@@ -63,7 +63,8 @@ SOFTWARE.
 <div class="batch-actions"><span role="status" id="batch-summary"></span>
 <button type="button" class="secondary" id="prev-problem">上一份待处理</button>
 <button type="button" class="secondary" id="next-problem" aria-keyshortcuts="Shift+F8" title="Shift + F8">下一份待处理</button></div>
-<span>切换时保留草稿。下载的副本按列表编号，原件不变。</span>
+<div class="checklist-export"><span>切换文件保留草稿。清单只含文件名和检查状态。</span>
+<button type="button" id="export-batch" class="secondary">导出检查清单</button></div>
 </div>
 <div class="columns"><section class="editor-panel"><div class="panel-heading"><svg aria-hidden="true" focusable="false" class="lucide lucide-file-code-2" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" ><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="m5 16-3 3 3 3" /><path d="m9 22 3-3-3-3" /></svg><label for="source" id="filename">SKILL.md</label><span id="draft-state" hidden role="status"></span><button type="button" id="expand" aria-pressed="false" aria-controls="source" title="扩大编辑区，再按 Esc 返回">
 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg><span>专注编辑</span></button></div><nav class="doc-tools" aria-label="文档定位">

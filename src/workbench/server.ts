@@ -165,7 +165,7 @@ export async function startWorkbench(options: { port?: number; stateDir: string;
         activeHistoryReads++;
         try {
           return send(res,200,await history.list(input.offset===undefined?0:Number(input.offset),{
-            query:input.query??"",kind:input.kind,exitCode:input.exitCode,
+            query:input.query??"",kind:input.kind,exitCode:input.exitCode,comparableOnly:input.comparableOnly,
           }));
         } finally {
           activeHistoryReads--;

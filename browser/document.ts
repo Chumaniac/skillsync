@@ -84,3 +84,10 @@ export function nameIssue(name: string) {
   }
   return "";
 }
+
+/** Deliberately omit the document, draft text and directory path. */
+export function batchChecklist(files: readonly {name: string}[], states: readonly DocumentState[], drafts: ReadonlyMap<number, string>) {
+  return files.map(({name}, index) => ({
+    number: index + 1, file: name, result: states[index] ?? "idle", unsaved: drafts.has(index),
+  }));
+}

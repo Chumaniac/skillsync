@@ -1,5 +1,5 @@
 import { it, expect, vi } from "vitest";
-import { readMarkdown, readBatch, byteLimit, copyName, editedMarkdown, nextProblem, nameIssue, nameSuggestion } from "../../browser/document";
+import { batchChecklist, readMarkdown, readBatch, byteLimit, copyName, editedMarkdown, nextProblem, nameIssue, nameSuggestion } from "../../browser/document";
 
 it("uses the byte limit before reading and handles multibyte text without running it", async () => {
   const text = "鱼".repeat(byteLimit / 3);
@@ -70,4 +70,12 @@ it("offers a precise optional name edit without altering comments or instruction
   expect(nameIssue("库存-核对")).toBe("");
   expect(nameIssue("a".repeat(64))).toBe("");
   for (const name of ["A", "a b", "-start", "end-", "a--b", "a".repeat(65)]) expect(nameIssue(name)).toBeTruthy();
+});
+
+it("lists every file without disclosing its contents or marking drafts saved", () => {
+  const docs = [{name:"SKILL.md",text:"secret a"},{name:"SKILL.md",text:"secret b"}];
+  const report = batchChecklist(docs, ["valid","idle"], new Map([[1,"private draft"]]));
+  expect(report).toEqual([{number:1,file:"SKILL.md",result:"valid",unsaved:false},
+    {number:2,file:"SKILL.md",result:"idle",unsaved:true}]);
+  expect(JSON.stringify(report)).not.toMatch(/secret|private/);
 });
