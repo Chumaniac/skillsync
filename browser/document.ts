@@ -40,11 +40,11 @@ export async function readBatch(input: ArrayLike<MarkdownFile>, signal?: AbortSi
   return docs;
 }
 
-export type DocumentState = "valid" | "error" | "idle";
+export type DocumentState = "advice" | "valid" | "error" | "idle";
 
-export function nextProblem(states: readonly DocumentState[], current: number) {
+export function nextProblem(states: readonly DocumentState[], current: number, direction: 1 | -1 = 1) {
   for (let step = 1; step < states.length; step++) {
-    const index = (current + step) % states.length;
+    const index = (current + states.length + direction * step) % states.length;
     if (states[index] !== "valid") return index;
   }
   return -1;

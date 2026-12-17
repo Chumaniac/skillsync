@@ -300,6 +300,19 @@ describe("workbench interactions", () => {
     expect(ui.get('history-list').children[0].children[0].textContent).toContain('wrong page');
     expect(ui.get('history-next').disabled).toBe(true);
   });
+  it("jumps to a page and restores its selection when fetching the next page fails", async () => {
+    const ui = await page(), pager = ui.get("history-page");
+    expect(pager.children).toHaveLength(2);
+    pager.value = "12";
+    await pager.onchange?.();
+    expect(ui.offsets.at(-1)).toBe(12);
+    expect(ui.get("history-info").textContent).toContain("13–14");
+    ui.fail("history", "offline");
+    pager.value = "0";
+    await pager.onchange?.();
+    expect(pager.value).toBe("12");
+    expect(ui.get("history-prev").disabled).toBe(false);
+  });
   it("refreshes history from its newest records", async () => {
     const ui = await page(); await ui.click("history-next"); await ui.click("history-refresh");
     expect(ui.offsets.at(-1)).toBe(0);

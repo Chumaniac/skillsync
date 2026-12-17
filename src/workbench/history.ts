@@ -113,14 +113,19 @@ export class WorkbenchHistory {
     const {entries,bytes}=await this.entries();
     const rows:HistoryRecord[]=[]; const incomplete = new Set<string>();
     const names = new Set(entries.map(entry => entry.name));
-    for(const entry of entries)if(/^[a-f0-9-]{36}-history\.json$/.test(entry.name)) {
-      const id = entry.name.slice(0, -13);
-      try {
-        const record = await this.metadata(id);
-        if (record.dataFile && !names.has(record.dataFile)) throw new Error('History output is missing.');
-        rows.push(record);
-      } catch { incomplete.add(id); }
-    }
+    // Keep at most four metadata files in flight, even for a full archive.
+    const pending = entries.filter(entry => /^[a-f0-9-]{36}-history\.json$/.test(entry.name)).values();
+    const readRecords = async () => {
+      for (const entry of pending) {
+        const id = entry.name.slice(0, -13);
+        try {
+          const record = await this.metadata(id);
+          if (record.dataFile && !names.has(record.dataFile)) throw new Error('History output is missing.');
+          rows.push(record);
+        } catch { incomplete.add(id); }
+      }
+    };
+    await Promise.all(Array.from({length: Math.min(4, entries.length)}, readRecords));
     const completed = new Set(rows.map(row => row.id));
     for (const entry of entries) {
       const match = /^\.?([a-f0-9-]{36})-(?:data|history)\.json(?:\.tmp)?$/.exec(entry.name);
