@@ -129,8 +129,17 @@ export class WorkbenchHistory {
     const unavailable = incomplete.size;
     const recovery = [...incomplete].sort().map(id => ({ id, status: 'incomplete-material' as const, readOnly: true }));
     rows.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||b.id.localeCompare(a.id));
-    const summaries=rows.map(({id,createdAt,kind,selection,exitCode,baselineId,parentId})=>
-      ({id,createdAt,kind,label:selection.path.split(/[\\/]/).filter(Boolean).at(-1)??"",exitCode,baselineId,parentId}));
+    // Pair before filtering or paging. Never send paths, contract names or inode identities to the list.
+    const previous=new Map<string,{id:string;createdAt:string}>();
+    const summaries=rows.reverse().map(({id,createdAt,kind,selection,exitCode,baselineId,parentId})=>{
+      const summary={id,createdAt,kind,label:selection.path.split(/[\\/]/).filter(Boolean).at(-1)??"",exitCode,baselineId,parentId};
+      if(kind!=="verify")return summary;
+      const key=JSON.stringify(selection);
+      const earlier=previous.get(key);
+      previous.set(key,{id,createdAt});
+      // UUID order alone does not establish chronology for two simultaneous runs.
+      return earlier && earlier.createdAt<createdAt ? {...summary, previousId:earlier.id, previousAt:earlier.createdAt} : summary;
+    }).reverse();
     return {summaries,unavailable,recovery,capacity:{files:entries.length,bytes,maxFiles:MAX_FILES,maxBytes:MAX_STATE}};
   }
   async read(id:unknown) {

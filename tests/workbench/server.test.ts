@@ -139,6 +139,11 @@ describe("real CLI graphical workbench", () => {
     after.exitCode=0;
     const later=await history.append({kind:"verify",selection:original.record.selection,exitCode:0},JSON.stringify(after));
     const names=await readdir(folder), bytes=await Promise.all(names.map(name=>readFile(join(folder,name))));
+    const archived=await history.list(0,{exitCode:0});
+    if(later.createdAt!==original.record.createdAt){
+      expect(archived.items.find(row=>row.id===later.id)).toMatchObject({previousId:original.record.id});
+    }
+    expect(JSON.stringify(archived)).not.toContain(original.record.selection.path);
     const compared=await api("history/compare",{beforeId:first.data.historyId,afterId:later.id});
     expect(compared.status).toBe(200);expect(compared.data.status).toBe("compared");
     expect(compared.data.counts.resolved).toBe(1);expect(compared.data.readOnly).toBe(true);
