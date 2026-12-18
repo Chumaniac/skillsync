@@ -35,6 +35,8 @@ Windows 下请在脚本的「属性 → 安全」中核对谁有权修改文件�
 
 一次可打开 1–8 份 UTF-8 编码的 Markdown 文件，每份最多 24 KiB，合计最多 96 KiB。按 Shift + F8 切到下一份待处理文档，Ctrl/⌘ + G 跳到指定行。切换文件会保留选区和阅读位置。
 
+网页和本机检查使用相同的名称与用途规则。格式建议不会自动改写文件。文件夹名称、权限和引用路径需要在本机检查。对比两份记录时可点「只看新增」，导出的统计仍包括全部类别。
+
 ## 命令行快速开始
 
 从源码运行需要 Node.js 20 或更高版本。下面的命令在自带的示例目录上做一次只读检查：
@@ -75,3 +77,5 @@ node dist/cli/index.js verify --path fixtures/product/trust-loop/review --target
 ## 参与
 
 [贡献指南](CONTRIBUTING.md) · [报告安全问题](SECURITY.md) · 许可证：[MIT](LICENSE)
+
+[参与贡献](CONTRIBUTING.md) · [社区准则](CODE_OF_CONDUCT.md) · [安全说明](SECURITY.md) · [私下报告安全问题](https://github.com/Chumaniac/skillsync/security/advisories/new)

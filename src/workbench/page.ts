@@ -557,7 +557,25 @@ function renderHistoryComparison(data,before,after){
  if(data.status!=='compared'||!data.counts||!keys.every(key=>Number.isSafeInteger(data.counts[key])&&data.counts[key]>=0&&data.counts[key]<=256)||!Array.isArray(data.details)||data.details.length>32||!Number.isSafeInteger(data.detailsTotal)||data.detailsTotal<0||data.detailsTotal>512||data.details.length!==Math.min(data.detailsTotal,32)||data.detailsTruncated!==(data.detailsTotal>data.details.length)||data.details.some(row=>!row||typeof row.code!=='string'||row.code.length>128||!/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(row.code)||!Object.hasOwn(historyChangeLabels,row.change)||!Number.isSafeInteger(row.count)||row.count<1||row.count>256))throw new Error('历史对照响应不完整，请重新选择两份记录。');
  const result=$('history-compare-result'),summary=document.createElement('dl');summary.className='history-comparison-counts';
  for(const key of keys){const row=document.createElement('div'),name=document.createElement('dt'),value=document.createElement('dd');name.textContent=historyChangeLabels[key];value.textContent=String(data.counts[key]);row.append(name,value);summary.append(row);}result.append(summary);
- if(data.details.length){const list=document.createElement('ul');for(const item of data.details){const row=document.createElement('li'),code=document.createElement('code'),text=document.createElement('span');code.textContent=item.code;text.textContent=' · '+historyChangeLabels[item.change]+' · '+item.count;row.append(code,text);list.append(row);}result.append(list);}
+ if(data.details.length){
+   const filter=document.createElement('button'),list=document.createElement('ul'),notice=document.createElement('p');
+   const rows=data.details.map(item=>{
+     const row=document.createElement('li'),code=document.createElement('code'),text=document.createElement('span');
+     code.textContent=item.code;text.textContent=' · '+historyChangeLabels[item.change]+' · '+item.count;
+     row.append(code,text);list.append(row);return row;
+   });
+   let addedOnly=false;
+   filter.type='button';filter.textContent='只看新增';filter.setAttribute('aria-pressed','false');
+   notice.setAttribute('role','status');
+   filter.onclick=()=>{
+     addedOnly=!addedOnly;
+     filter.setAttribute('aria-pressed',String(addedOnly));
+     let visible=0;
+     rows.forEach((row,i)=>{row.hidden=addedOnly&&data.details[i].change!=='added';if(!row.hidden)visible++});
+     notice.textContent=addedOnly?(visible?'已列出 '+visible+' 类新增问题，导出仍包含全部统计。':data.detailsTruncated?'当前明细中没有新增项，请核对完整记录。':'没有新增问题。'):'';
+   };
+   result.append(filter,list,notice);
+ }
  if(data.detailsTruncated){const note=document.createElement('p');note.textContent='显示 '+data.details.length+'/'+data.detailsTotal+' 类明细，汇总仍覆盖已接受的完整范围。';result.append(note);}
  const stamp=time=>new Date(time).toLocaleString('zh-CN',{hour12:false});
  const period=Number.isFinite(start)&&Number.isFinite(end)?stamp(start)+' 至 '+stamp(end)+' · ':'';
