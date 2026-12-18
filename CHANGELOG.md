@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Jump to a line with Ctrl/Cmd+G in the document editor. Export counts from a completed history comparison without paths, IDs or file contents.
+
 - Keep each document’s selection and reading position when switching files and jump directly to the next unsaved edit.
 - Check timestamps before labeling history changes. If two checks are reversed, offer to compare them in chronological order.
 

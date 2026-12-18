@@ -155,3 +155,8 @@ body :is(button,[role=button])[aria-busy=true] {cursor:progress}
 .checklist-export span {flex:1 1 200px;font-size:13px}
 #export-batch {min-height:44px;white-space:nowrap}
 @media(max-width:480px){#export-batch{width:100%}}
+
+#line-form:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 16px;color:var(--ink);background:var(--surface-2);font-size:13px}
+#line-target{width:6em;background:var(--surface);border:1px solid var(--control-line);border-radius:8px;font:14px var(--mono);padding:8px;color:var(--ink)}
+#line-target:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#line-form button{min-height:36px;padding:6px 10px}#line-feedback{color:var(--muted)}
