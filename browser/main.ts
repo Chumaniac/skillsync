@@ -1,6 +1,6 @@
 import { documentLocation, parseSkillDocument, type ParseSkillDocumentResult } from "../src/domain/frontmatter";
 
-import { batchChecklist, byteLimit, copyName, editedMarkdown, nameSuggestion, nameIssue, nextProblem, readBatch, type DocumentState } from "./document";
+import { readBackup, writeBackup, batchChecklist, byteLimit, copyName, editedMarkdown, nameSuggestion, nameIssue, nextProblem, readBatch, type DocumentState } from "./document";
 
 function repairInstruction(failure: Extract<ParseSkillDocumentResult, {ok: false}>): string {
   switch (failure.kind) {
@@ -459,7 +459,12 @@ async function importFile(files: FileList | null) {
     const cancelled = new Promise<never>((_, reject) => {
       controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true });
     });
-    const incoming = await Promise.race([readBatch(files, controller.signal), cancelled]);
+    const first = files[0]!;
+    const load = files.length === 1 && /\.json$/i.test(first.name)
+      ? readBackup(first,controller.signal)
+      : readBatch(files,controller.signal).then(docs=>({docs,selected:0,drafts:new Map<number,string>()}));
+    const session = await Promise.race([load,cancelled]);
+    const incoming = session.docs;
     if (controller.signal.aborted) return;
     importing = undefined;
     if (!canReplace()) {
@@ -468,21 +473,23 @@ async function importFile(files: FileList | null) {
     }
     const results: DocumentState[] = [];
     const choices = incoming.length === 1 ? [] : incoming.map(({name,text},i) => {
-      const result = parseSkillDocument(text.replace(/\r\n?/g,"\n"));
+      const result = parseSkillDocument((session.drafts.get(i) ?? text).replace(/\r\n?/g,"\n"));
       const state = !result.ok || missingFields(result.value.frontmatter).length ? "error"
         : suggestions(result.value.frontmatter).length ? "advice" : "valid";
       results.push(state);
-      return new Option((i+1) + " · " + stateLabels[state] + " · " + name, String(i));
+      return new Option((i+1) + " · " + (session.drafts.has(i) ? "未下载 · " : "") + stateLabels[state] + " · " + name, String(i));
     });
     drafts.clear();
+    for (const [i,text] of session.drafts) drafts.set(i,text);
     positions.clear();
     docs = incoming;
     states = results;
-    selected = 0;
+    selected = session.selected;
     batch.replaceChildren(...choices);
     batch.parentElement!.hidden = !choices.length;
-    loadDocument(docs[0]!.name, docs[0]!.text);
-    notice.textContent = "已检查所选文件，原件未修改。";
+    batch.selectedIndex = selected;
+    loadDocument(docs[selected]!.name, docs[selected]!.text);
+    notice.textContent = /\.json$/i.test(first.name) ? "已恢复 "+docs.length+" 份文档。修改仍需单独下载。" : "已检查所选文件，原件未修改。";
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") return;
     notice.textContent = (error instanceof Error ? error.message : "文件读取失败。") + " 当前文档已保留。";
@@ -523,6 +530,15 @@ function downloadFile(contents: string, type: string, filename: string) {
   link.download = filename;
   try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
 }
+document.querySelector("#backup-batch")!.addEventListener("click", () => {
+  if (docs.length < 2 || importing) return;
+  try {
+    downloadFile(writeBackup(docs,drafts,selected),"application/json","skillsync-drafts.json");
+    notice.textContent = "备份包含全部文档原文和修改。下次用「选择文件」恢复，原件不会被覆盖。";
+  } catch (error) {
+    notice.textContent = error instanceof Error ? error.message : "无法生成备份，当前编辑已保留。";
+  }
+});
 document.querySelector("#export-batch")!.addEventListener("click", () => {
   if (docs.length < 2 || importing) return;
   check();

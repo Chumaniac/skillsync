@@ -91,3 +91,49 @@ export function batchChecklist(files: readonly {name: string}[], states: readonl
     number: index + 1, file: name, result: states[index] ?? "idle", unsaved: drafts.has(index),
   }));
 }
+
+type DocumentCopy = {name:string; text:string};
+const backupFormat = "skillsync.local-drafts/v1";
+const encoder = new TextEncoder();
+
+function validateBackup(value: unknown) {
+  const invalid = () => new Error("请打开由 SkillSync 导出的有效草稿备份。");
+  if (!value || typeof value !== "object") throw invalid();
+  const {format,files,selected} = value as Record<string,unknown>;
+  if (format !== backupFormat || !Array.isArray(files) || !files.length || files.length > 8 ||
+      typeof selected !== "number" || !Number.isInteger(selected) || selected < 0 || selected >= files.length) throw invalid();
+  const drafts = new Map<number,string>();
+  let total = 0;
+  const docs = files.map((file: unknown, i) => {
+    if (!file || typeof file !== "object") throw invalid();
+    const {name,text,draft} = file as Record<string,unknown>;
+    if (typeof name !== "string" || !/\.md$/i.test(name) || name.length > 255 || /[\\/]/.test(name) ||
+        Array.from(name).some(char=>char.charCodeAt(0)<32) || typeof text !== "string" || !text.trim() || text.includes("\0")) throw invalid();
+    const size = encoder.encode(text).length;
+    total += size;
+    if (size > byteLimit || total > 96 * 1024) throw invalid();
+    if (draft !== undefined) {
+      if (typeof draft !== "string" || draft.includes("\0") || draft.includes("\r")) throw invalid();
+      if (encoder.encode(draft).length > byteLimit) throw new Error("第 "+(i+1)+" 份草稿超过 24 KiB，请先精简。");
+      drafts.set(i,draft);
+    }
+    return {name,text};
+  });
+  return {docs,drafts,selected};
+}
+
+export function writeBackup(docs: DocumentCopy[], drafts: ReadonlyMap<number,string>, selected:number) {
+  const saved = {format:backupFormat,selected,files:docs.map(({name,text},i)=>({name,text,draft:drafts.get(i)}))};
+  validateBackup(saved);
+  return JSON.stringify(saved);
+}
+
+export async function readBackup(file: MarkdownFile, signal?:AbortSignal) {
+  // Cap the JSON before decoding, including escaped control characters and draft copies.
+  if (file.size > 2 * 1024 * 1024) throw new Error("草稿备份超过 2 MiB。");
+  const text = await decode(file,signal);
+  let data:unknown;
+  try { data = JSON.parse(text); }
+  catch { throw new Error("无法读取草稿备份，请检查文件。"); }
+  return validateBackup(data);
+}
