@@ -566,7 +566,13 @@ function renderHistoryComparison(data,before,after){
  const counts=Object.fromEntries(keys.map(key=>[key,data.counts[key]]));
  const kind=data.kind;
  save.onclick=()=>downloadJSON({schema:'skillsync.comparison-summary/v1',kind,counts},'skillsync-comparison.json');
- result.append(save);
+ const show=document.createElement('button'),text=document.createElement('textarea');
+ show.type='button';show.id='show-summary';show.textContent='选中统计文字';
+ text.id='comparison-text';text.readOnly=true;text.hidden=true;text.rows=keys.length+1;
+ text.setAttribute('aria-label','可复制的对比统计');
+ text.value=['SkillSync 检查对比',...keys.map(key=>historyChangeLabels[key]+' '+counts[key])].join('\\n');
+ show.onclick=()=>{text.hidden=false;text.focus();text.select();};
+ result.append(save,show,text);
  result.hidden=false;$('history-compare-info').textContent=period+'已对比历史记录，未重新检查当前目录。';
 }
 $('history-compare').onclick=async()=>{

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Back up a document batch locally and restore unfinished edits. Select a plain-text comparison summary without identifiers.
+
 - Jump to a line with Ctrl/Cmd+G in the document editor. Export counts from a completed history comparison without paths, IDs or file contents.
 
 - Keep each document’s selection and reading position when switching files and jump directly to the next unsaved edit.

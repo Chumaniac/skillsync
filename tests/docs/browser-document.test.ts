@@ -79,3 +79,18 @@ it("lists every file without disclosing its contents or marking drafts saved", (
     {number:2,file:"SKILL.md",result:"idle",unsaved:true}]);
   expect(JSON.stringify(report)).not.toMatch(/secret|private/);
 });
+
+it("validates an entire backup before replacing the current batch",async()=>{
+  const {readBackup, writeBackup}=await import("../../browser/document");
+  const docs=[{name:"SKILL.md",text:"a\r\nb"},{name:"SKILL.md",text:"other"}];
+  const edits=new Map([[0,"changed"],[1,""]]);
+  const load=(body:string)=>readBackup(new File([body],"backup.json"));
+  const saved=writeBackup(docs,edits,1);
+  expect(await load(saved)).toEqual({docs,drafts:edits,selected:1});
+  for(const invalid of ["{", saved.replace("SKILL.md","../SKILL.md"), saved.replace("changed","a".repeat(25000)),saved.replace('"selected":1','"selected":3')]){
+    await expect(load(invalid)).rejects.toThrow();
+  }
+  const arrayBuffer=vi.fn();
+  await expect(readBackup({name:"bad.json",size:3000000,arrayBuffer})).rejects.toThrow();
+  expect(arrayBuffer).not.toHaveBeenCalled();
+});
