@@ -6,7 +6,11 @@
 
 [![Build](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml/badge.svg?branch=main)](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml) [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-Review an AI skill before you install it. Check the folder for declared permissions, compatibility and changes since the last review. The default check reads files locally without running skill scripts.
+Review an AI skill before you install it. Check the folder for declared permissions, compatibility and changes since the last review.
+
+**CLI · Alpha · GitHub release v0.4.1 · Node.js 20+**
+
+The default check works offline. It does not execute Skill scripts and does not read credentials.
 
 **[Check a SKILL.md file](https://chumaniac.github.io/skillsync/)** · [Download the desktop tools](https://github.com/Chumaniac/skillsync/releases/latest) · [CLI release v0.4.1](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1)
 
@@ -33,7 +37,7 @@ The browser checker accepts pasted text or up to eight Markdown files. Press Shi
 
 **From GitHub releases (no npm account required):**
 
-The [CLI release](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1) includes a CLI tarball, checksums, an SBOM and a source manifest. Installation needs Node.js 20+.
+The CLI package on [GitHub Releases](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1) includes a CLI tarball, checksums, an SBOM and a source manifest. Installation needs Node.js 20+.
 
 ```bash
 release_base="https://github.com/Chumaniac/skillsync/releases/download/v0.4.1"
