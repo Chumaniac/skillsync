@@ -6,15 +6,17 @@
 
 [![Build](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml/badge.svg?branch=main)](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml) [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-使用 AI 技能前，检查文件来源、声明的权限和兼容性。检查过程在本机完成，不运行技能脚本。当前为早期试用版。
+拿到一份 AI 技能，先查它需要哪些权限、能在哪些工具里使用，再决定是否安装。SkillSync 在本机检查文件，默认不运行技能脚本。
 
-**[在线检查 SKILL.md](https://chumaniac.github.io/skillsync/)**　拖入说明文件，按 F8 跳到出错行，或用 Ctrl / ⌘ + G 输入行号。修改后可下载副本。
+**[在线检查 SKILL.md](https://chumaniac.github.io/skillsync/)** · [下载桌面版](https://github.com/Chumaniac/skillsync/releases/latest) · [命令行快速开始](#命令行快速开始)
 
-一次打开多份文档时，可点「备份全部草稿」。下次打开备份即可继续修改。备份包含原文和修改，请保存在可信设备上。
+## 从一份文件开始
 
-本地工作台对比两次检查后，选「导出对比统计」即可分享问题数量。导出的 JSON 只包含格式版本、检查类型和计数。
+- **只想修正文档**　把 `SKILL.md` 拖进网页，按 F8 跳到出错行。修改后按 Ctrl/⌘ + Enter 复查，再下载副本。网页只检查你提供的文字。
+- **想检查整个技能**　用本机工作台打开目录，查看来源、声明的权限和兼容性。格式检查通过也需要人工审阅脚本。
+- **想知道更新改了什么**　在「检查记录」中点「与上次对比」。分享结果时可选「选中统计文字」，只复制数量，避免带出本地路径。
 
-在本机工作台打开「检查记录」，点「与上次对比」查看同一目录、同一检查方式的变化。即使上一次报告在另一页也能找到。手动选反时，点「按时间顺序重新对比」即可纠正。只读取已存报告，不会重新运行技能。
+同时编辑多份同名文件时，按列表编号区分。离开前点「备份全部草稿」，下次用「选择文件」打开备份。备份包含原文和未完成的修改，请妥善保存。
 
 ## 下载
 
@@ -31,7 +33,7 @@ Windows 下请在脚本的「属性 → 安全」中核对谁有权修改文件�
 
 [![SkillSync 在左侧显示示例文档，右侧说明检查结果](docs/preview/online.png)](https://chumaniac.github.io/skillsync/)
 
-一次可选 1–8 份 UTF-8 编码的 `.md` 文件，每份最多 24 KiB，合计最多 96 KiB。切换文件会保留草稿、选区和阅读位置。点「下一份未下载」可回到尚未下载的文档。按 Shift + F8 跳到下一份待处理的文档，多文件下载按列表编号区分同名副本。请在关闭页面前下载修改。按 Ctrl/⌘ + O 打开文件，Ctrl/⌘ + Enter 复查，Ctrl/⌘ + S 下载。
+一次可打开 1–8 份 UTF-8 编码的 Markdown 文件，每份最多 24 KiB，合计最多 96 KiB。按 Shift + F8 切到下一份待处理文档，Ctrl/⌘ + G 跳到指定行。切换文件会保留选区和阅读位置。
 
 ## 命令行快速开始
 
@@ -55,18 +57,11 @@ node dist/cli/index.js verify --path fixtures/product/trust-loop/review --target
 - **修复**：先看修复计划，确认后才会改动文件；改动前自动备份，可以恢复到一份独立副本。详见[修复与恢复](docs/repair-recovery.md)。
 - **找出同名 Skill**：运行 `skillsync scan --installed`，列出 Codex、Claude Code 和 Cursor 的项目与用户目录里的同名 Skill，并标出内容是否一致。加上 `--fail-on-drift`，内容不一致时命令返回非零状态。
 
-## 网页版和本机版
+## 给开发者
 
-| | 能检查什么 |
-| --- | --- |
-| [网页版](https://chumaniac.github.io/skillsync/) | 粘贴进来的 `SKILL.md` 文档，语法错误会标出行和列 |
-| 本机命令行与工作台 | 整个目录、权限和交付物 |
+[命令行](src/cli/)和[本机工作台](src/workbench/)使用 Node.js 与 TypeScript。[目录检查规则](src/scanners/)与[浏览器编辑器](browser/)分开维护。要增加一种工具的兼容性检查，请从[目标配置](src/profiles/)和[测试样例](fixtures/)入手。
 
-网页可预览简单命名修改，例如将 `Inventory_Check` 改为 `inventory-check`。点「采用建议并复查」后可以撤销。请同时核对所在文件夹的名称。[Agent Skills 规范](https://agentskills.io/specification)中的命名与长度建议不会阻止你下载原有文档。
-
-网页版跟随系统的浅色或深色外观，也可以用右上角的按钮切换；Ctrl/⌘ + Enter 开始检查。
-
-运行 `node dist/cli/index.js gui` 打开本机工作台，加 `--state-dir <目录>` 指定报告保存的位置。工作台默认未启用技能执行。
+构建后运行 `node dist/cli/index.js gui` 打开工作台，加 `--state-dir <目录>` 可指定报告目录。工作台默认未启用技能执行。开发时建议使用 Node.js 24，提交前运行 `npm run check`。
 
 ## 文档
 
