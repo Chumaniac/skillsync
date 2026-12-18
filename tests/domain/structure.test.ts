@@ -136,3 +136,15 @@ describe("inspectStructure", () => {
     );
   });
 });
+
+it.each([
+  ["Review--Now", "ok", "structure.name-format"],
+  ["a".repeat(65), "ok", "structure.name-format"],
+  ["审阅-2", "🌱".repeat(1025), "structure.description-length"],
+  ["审阅-2", "🌱".repeat(1024), ""],
+])("checks document portability for %s", (name, description, expected) => {
+  const skill = makeSkill({directoryName:name, document:["---","name: "+name,"description: "+description,"---",""].join("\n")});
+  const warnings = inspectStructure(skill).filter(row => row.status === "warn");
+  expect(warnings.map(row => row.code)).toEqual(expected ? [expected] : []);
+  expect(JSON.stringify(warnings)).not.toContain("🌱");
+});

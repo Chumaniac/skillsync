@@ -4,9 +4,7 @@ SkillSync is a verification and evidence tool. It is not a security certificatio
 
 ## Reporting a vulnerability
 
-Please do not open a public issue for an undisclosed vulnerability. Use the repository's GitHub Security Advisories / private vulnerability reporting channel when it is enabled. Include a minimal reproduction, affected version or commit, impact, and a suggested mitigation. Do not include credentials, private files, or complete secret values in the report.
-
-If private reporting is not enabled, contact the repository maintainers through the private channel listed in the repository's GitHub security settings before disclosure.
+[Report a vulnerability privately](https://github.com/Chumaniac/skillsync/security/advisories/new) after signing in to GitHub. Include the version or commit, platform, minimal synthetic example and impact. Keep undisclosed issues, credentials, local paths and private files out of public tickets. If the form is unavailable, check your sign-in and the repository Security tab before sharing details.
 
 ## Scope
 

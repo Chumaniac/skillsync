@@ -77,13 +77,7 @@ export function nameSuggestion(header: string, name: string) {
   return {start, end: start + name.length, after};
 }
 
-export function nameIssue(name: string) {
-  if (Array.from(name).length > 64) return "名称最多 64 个字符，请缩短名称。";
-  if (name !== name.toLowerCase() || !/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(name)) {
-    return "用小写字母、数字和单个短横线分隔单词。首尾不要加短横线。";
-  }
-  return "";
-}
+export { nameIssue } from "../src/domain/document-fields.js";
 
 /** Deliberately omit the document, draft text and directory path. */
 export function batchChecklist(files: readonly {name: string}[], states: readonly DocumentState[], drafts: ReadonlyMap<number, string>) {

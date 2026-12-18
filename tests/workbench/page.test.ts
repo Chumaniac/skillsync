@@ -158,6 +158,12 @@ describe("workbench interactions", () => {
     expect(ui.actions.slice(initial)).toEqual(["history/compare"]);
     expect(ui.inputs.at(-1)?.input).toEqual({beforeId:before,afterId:after});
     expect(ui.get("history-compare-info").textContent).toContain("历史");
+    const [, filter, list] = ui.get("history-compare-result").children;
+    filter!.onclick!();
+    expect(list!.children.map(item => item.hidden)).toEqual([false, true, true, true]);
+    filter!.onclick!();
+    expect(list!.children.every(item => !item.hidden)).toBe(true);
+    expect(ui.actions.slice(initial)).toEqual(["history/compare"]);
     expect(ui.get("root").value).toBe("/synthetic/review");expect(ui.get("confirm").checked).toBe(true);
     await ui.click("nav-single");expect(ui.get("apply").disabled).toBe(false);
   });

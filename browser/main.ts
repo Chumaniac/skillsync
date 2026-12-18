@@ -1,3 +1,4 @@
+import { missingFields, suggestions } from "../src/domain/document-fields";
 import { documentLocation, parseSkillDocument, type ParseSkillDocumentResult } from "../src/domain/frontmatter";
 
 import { readBackup, writeBackup, batchChecklist, byteLimit, copyName, editedMarkdown, nameSuggestion, nameIssue, nextProblem, readBatch, type DocumentState } from "./document";
@@ -150,12 +151,6 @@ undoName.onclick = () => {
   inspect();
 };
 
-function missingFields(fields: Record<string, unknown>) {
-  return ["name","description"].filter(key => typeof fields[key] !== "string" || !fields[key].trim());
-}
-function suggestions(fields: Record<string, unknown>) {
-  return [nameIssue(String(fields.name)), Array.from(String(fields.description)).length > 1024 ? "用途说明最多 1024 个字符，请精简。" : ""].filter(Boolean);
-}
 function setState(value: string) {
   panel.dataset.advice = "false";
   if (value !== "valid") checked = undefined;

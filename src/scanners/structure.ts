@@ -1,3 +1,4 @@
+import { isFilled, longDescription, nameIssue } from "../domain/document-fields.js";
 import { basename } from "node:path";
 
 import { describeDocumentError, parseSkillDocument } from "../domain/frontmatter.js";
@@ -186,7 +187,7 @@ export function inspectStructure(skill: Skill): Finding[] {
   const name = frontmatter.name;
   const description = frontmatter.description;
 
-  if (typeof name !== "string" || name.trim().length === 0) {
+  if (!isFilled(name)) {
     findings.push(
       structureFinding(skill, {
         level: 2,
@@ -212,7 +213,7 @@ export function inspectStructure(skill: Skill): Finding[] {
     );
   }
 
-  if (typeof description !== "string" || description.trim().length === 0) {
+  if (!isFilled(description)) {
     findings.push(
       structureFinding(skill, {
         level: 2,
@@ -224,6 +225,23 @@ export function inspectStructure(skill: Skill): Finding[] {
         remediation: "Add a concise description that explains when the Skill should be used.",
       }),
     );
+  }
+
+  if (isFilled(name) && nameIssue(name)) {
+    findings.push(structureFinding(skill, {
+      level: 2, severity: "warn", status: "warn", code: "structure.name-format",
+      message: "Skill name may be incompatible with other tools.",
+      evidence: [{ field: "name" }],
+      remediation: "Use at most 64 lowercase letters or numbers with single hyphens between words.",
+    }));
+  }
+  if (isFilled(description) && longDescription(description)) {
+    findings.push(structureFinding(skill, {
+      level: 2, severity: "warn", status: "warn", code: "structure.description-length",
+      message: "Description exceeds 1024 characters.",
+      evidence: [{ field: "description" }],
+      remediation: "Keep the description within 1024 characters.",
+    }));
   }
 
   findings.push(...inspectReferences(skill, body, fileInspection.paths));
