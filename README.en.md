@@ -6,12 +6,13 @@
 
 [![Build](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml/badge.svg?branch=main)](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml) [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-Check the source, declared permissions and compatibility of a local AI skill before using it.
+Review an AI skill before you install it. Check the folder for declared permissions, compatibility and changes since the last review. The default check reads files locally without running skill scripts.
 
-> **Alpha · GitHub release v0.4.1 · Node.js 20+**
-> SkillSync checks local Skill content offline. It does not execute Skill scripts and does not read credentials.
+**[Check a SKILL.md file](https://chumaniac.github.io/skillsync/)** · [Download the desktop tools](https://github.com/Chumaniac/skillsync/releases/latest) · [CLI release v0.4.1](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1)
 
-**[Check SKILL.md online](https://chumaniac.github.io/skillsync/)** · [Command-line release](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1)
+The browser editor checks the text you provide. Back up a batch to keep the originals and your edits together. For a full directory review, use the workbench or CLI. Share the counts alone when paths and filenames should stay private.
+
+Developers can start with the [TypeScript scanners](src/scanners/), [target profiles](src/profiles/) and [fixtures](fixtures/). Use Node.js 24 for development and run `npm run check` before submitting changes.
 
 ## Downloads
 
@@ -32,7 +33,7 @@ The browser checker accepts pasted text or up to eight Markdown files. Press Shi
 
 **From GitHub releases (no npm account required):**
 
-Each release on [GitHub Releases](https://github.com/Chumaniac/skillsync/releases) has a CLI tarball, checksums, an SBOM and a source manifest. Installation needs Node.js 20+.
+The [CLI release](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1) includes a CLI tarball, checksums, an SBOM and a source manifest. Installation needs Node.js 20+.
 
 ```bash
 release_base="https://github.com/Chumaniac/skillsync/releases/download/v0.4.1"
