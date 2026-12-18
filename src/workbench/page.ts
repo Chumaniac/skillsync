@@ -561,6 +561,12 @@ function renderHistoryComparison(data,before,after){
  if(data.detailsTruncated){const note=document.createElement('p');note.textContent='显示 '+data.details.length+'/'+data.detailsTotal+' 类明细，汇总仍覆盖已接受的完整范围。';result.append(note);}
  const stamp=time=>new Date(time).toLocaleString('zh-CN',{hour12:false});
  const period=Number.isFinite(start)&&Number.isFinite(end)?stamp(start)+' 至 '+stamp(end)+' · ':'';
+ const save=document.createElement('button');
+ save.type='button';save.id='save-comparison';save.textContent='导出对比统计';
+ const counts=Object.fromEntries(keys.map(key=>[key,data.counts[key]]));
+ const kind=data.kind;
+ save.onclick=()=>downloadJSON({schema:'skillsync.comparison-summary/v1',kind,counts},'skillsync-comparison.json');
+ result.append(save);
  result.hidden=false;$('history-compare-info').textContent=period+'已对比历史记录，未重新检查当前目录。';
 }
 $('history-compare').onclick=async()=>{
@@ -650,7 +656,8 @@ $('history-query').addEventListener('keydown',event=>{if(event.key==='Enter'){ev
 $('load-example').onclick=async()=>{if(busy)return;lock(true,true);try{const data=await api('example');$('root').value=data.path;$('kind').value='skill';invalidate();syncMode();status('示例目录已填入。点击核验目录查看结果；不会执行 Skill。');}catch(e){status(e.message);}finally{lock(false);}};
 async function readStructured(){if(!historyId)throw new Error('请先完成核验或打开历史记录。');return api('history/json',{id:historyId});}
 $('structured-details').addEventListener('toggle',async()=>{if(!$('structured-details').open||busy)return;try{$('structured-report').textContent='正在读取已存证据…';const data=await readStructured();$('structured-report').textContent=JSON.stringify(data,null,2);}catch(e){$('structured-report').textContent=e.message;}});
-$('export-json').onclick=async()=>{if(busy)return;lock(true,true);try{const data=await readStructured();const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='skillsync-evidence.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('已导出已存核验，没有重新执行。');}catch(e){status(e.message);}finally{lock(false);}};
+function downloadJSON(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+$('export-json').onclick=async()=>{if(busy)return;lock(true,true);try{const data=await readStructured();downloadJSON(data,'skillsync-evidence.json');status('已导出已存核验，没有重新执行。');}catch(e){status(e.message);}finally{lock(false);}};
 $('export-summary').onclick=async()=>{lock(true,true);try{const data=await api('history/export',{id:historyId});const url=URL.createObjectURL(new Blob([data.html],{type:'text/html;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download='skillsync-comparison.html';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){status(e.message);}finally{lock(false);}};
 function clearBatchContext(){recoveryPath=null;$('batch-recovery').hidden=true;$('batch-receipt').textContent='';clearPlan();selected=null;historyId=null;baselineId=null;$('plan').hidden=true;setFix(false);$('export-summary').disabled=true;$('comparison').textContent='';hideResult();clearReport();}
 $('batch-plan').addEventListener('input',()=>{batchReady=false;$('batch-run').disabled=true;$('batch-info').textContent='计划已改变，请重新预检。';});

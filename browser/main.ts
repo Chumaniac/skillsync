@@ -24,9 +24,10 @@ window.addEventListener("unhandledrejection", showPageError);
 const input = document.querySelector<HTMLTextAreaElement>("#source")!;
 const position = document.querySelector<HTMLElement>("#position")!;
 const lineCount = document.querySelector<HTMLElement>("#line-count")!;
+let lines = 1;
 function countLines() {
   const text = input.value;
-  let lines = 1;
+  lines = 1;
   for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) lines++;
   const label = lines + " 行";
   if (lineCount.textContent !== label) lineCount.textContent = label;
@@ -168,10 +169,44 @@ function resetLocation() {
   errorLocation = undefined;
   locate.hidden = true;
 }
-locate.addEventListener("click", () => {
-  if (!errorLocation) return;
+const lineForm = document.querySelector<HTMLFormElement>("#line-form")!;
+const target = document.querySelector<HTMLInputElement>("#line-target")!;
+const feedback = document.querySelector<HTMLElement>("#line-feedback")!;
+const goLine = document.querySelector<HTMLButtonElement>("#go-line")!;
+goLine.addEventListener("click", () => {
+  lineForm.hidden = false;
+  target.value = String(documentLocation(input.value, input.selectionStart).line);
+  feedback.textContent = "共 " + lines + " 行";
+  target.focus();
+  target.select();
+});
+function closeJump() {
+  lineForm.hidden = true;
   input.focus();
-  input.setSelectionRange(errorLocation.start, errorLocation.end);
+}
+document.querySelector("#line-close")!.addEventListener("click", closeJump);
+lineForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const number = Number(target.value);
+  if (!/^\d+$/.test(target.value) || number < 1 || number > lines) {
+    feedback.textContent = "请输入 1 到 " + lines + " 之间的行号";
+    target.focus();
+    target.select();
+    return;
+  }
+  const text = input.value;
+  let start = 0;
+  for (let n = 1; n < number; n++) start = text.indexOf("\n", start) + 1;
+  const end = text.indexOf("\n", start);
+  selectRange(start, end === -1 ? text.length : end);
+});
+locate.addEventListener("click", () => {
+  if (errorLocation) selectRange(errorLocation.start, errorLocation.end);
+});
+function selectRange(start: number, end: number) {
+  closeJump();
+  input.setSelectionRange(start, end);
+  showPosition();
   // Keep the selection in view when the text wraps.
   const measure = input.cloneNode(false) as HTMLTextAreaElement;
   measure.removeAttribute("id");
@@ -179,11 +214,11 @@ locate.addEventListener("click", () => {
   measure.setAttribute("aria-hidden", "true");
   measure.tabIndex = -1;
   measure.style.width = input.clientWidth + "px";
-  measure.value = input.value.slice(0, errorLocation.start) + "\u200b";
+  measure.value = input.value.slice(0, start) + "\u200b";
   input.after(measure);
   input.scrollTop = Math.max(0, measure.scrollHeight - input.clientHeight / 2);
   measure.remove();
-});
+}
 const fields = document.querySelector<HTMLElement>("#fields")!;
 const example = "---\nname: inventory-check\ndescription: 对照清单核对库存。\n---\n\n先读取清单，再逐项核对应有与实收数量。";
 
@@ -326,6 +361,7 @@ function cancelRead() {
 }
 stopRead.addEventListener('click', cancelRead);
 function loadDocument(name:string, text:string) {
+  lineForm.hidden = true;
   importing?.abort();
   setExpanded(false);
   filename.textContent = name;
@@ -516,6 +552,16 @@ save.addEventListener("click", () => {
 });
 window.addEventListener("keydown", event => {
   if (event.isComposing || event.altKey) return;
+  if (event.key === "Escape" && !lineForm.hidden) {
+    event.preventDefault();
+    closeJump();
+    return;
+  }
+  if (event.target === input && (event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === "g") {
+    event.preventDefault();
+    goLine.click();
+    return;
+  }
   if (event.key === 'Escape' && importing) {
     event.preventDefault();
     cancelRead();
