@@ -1,6 +1,8 @@
-# 构建 SkillSync 独立程序
+# 构建 SkillSync 的 Mac 应用
 
-macOS 桌面构建需要 macOS 13+ 与 Xcode Command Line Tools。当前实际分发目标是 Apple Silicon；没有声称已提供 Intel 或 Windows 桌面安装包。源码和安装包分开，程序包内含运行文件，私人数据保存在用户目录。
+检查整个技能目录请选工作台，只查 `SKILL.md` 的格式可以选轻量版。两种版本都提供 Windows 和 Linux 下载。Mac 工作台内含 Node.js 运行环境。 [查看各平台下载](../README.md#下载)
+
+下面介绍如何从源码组装 Apple 芯片版应用。请在仓库根目录操作，构建 Mac 程序需安装 Xcode Command Line Tools。打包时请使用新的空白工作区，不要带入个人数据。
 
 ## 编译源码
 
@@ -27,9 +29,9 @@ python3 desktop/prepare_runtime.py --output /tmp/new-runtime
 python3 desktop/build_app.py --runtime /tmp/new-runtime --output /tmp/new-apps
 ```
 
-两个输出目录必须不存在；构建不覆盖旧安装或数据。正式构建要求 Git 干净，运行清单绑定当前提交；本地未提交预览需显式 --preview。
+请为两个输出目录都指定尚不存在的路径，以免覆盖旧安装或数据。正式构建要求 Git 干净，运行清单绑定当前提交；本地未提交预览需显式 --preview。
 
-程序包包含「帮助 → 使用指南」，可以离线查看操作步骤和存储位置。复制到新目录后，用最小运行环境启动，检查源码目录不在运行依赖内；桌面与390px窄屏分别核对。测试报告、模型效果和实体设备验收单独记录。
+把生成的应用复制到新目录，确认离开源码目录也能打开「帮助 → 使用指南」。分别在桌面和 390 像素宽的窗口检查。用一个只含示例文字的技能目录完成两次检查。改一个字段后打开「与上次对比」，确认变化和报告目录正确。
 
 源码检查：
 
@@ -39,12 +41,12 @@ npm run lint
 npm test
 ```
 
-本地构建仅作临时签名；没有 Apple 开发者签名/公证承诺。发布需附运行时版本、源码提交与 SHA-256 校验和，第三方许可随实际运行包一起保留。
+本机生成的应用使用临时签名，未经 Apple 公证。发布时附上运行时版本、源码提交和 SHA-256 校验和，并保留随包组件的许可。
 
 如果 Node 安装方式没有在标准位置保存完整许可，可给 prepare_runtime.py 传入 --node-license /path/to/official/NODE-LICENSE.txt，文件必须对应实际运行时版本。
 
-运行包从实际 Mach-O 部署目标计算最低系统版本，当前 Apple Silicon 包最低 macOS 13.5。嵌入的 Node 运行时最低13.5；源码 package.json 的 >=20 是库兼容下限，此桌面构建固定使用 Node 24。具体下载以 source-manifest.json 与应用信息为准。本机验收不等于其他系统版本已实机验收。
+## 版本与兼容性
 
-正式GitHub发行从准确main成功检查和不可变版本标签构建CLI及Apple Silicon可移动程序。原生包用临时签名，不宣称Apple公证；实际最低系统版本以运行时Mach-O清单为准。检查程序清单只读文件哈希，不执行待检查App。
-
-开发与CI使用Node24；安装后的CLI兼容下限仍为Node20。测试工具已更新到Vitest5。typescript-eslint尚未发布上游修复版本时，仅对其typescript-estree下的minimatch固定11.0.8，避免扩大覆盖范围；上游依赖升级后复查并移除这项临时覆盖。
+- 现有 Apple 芯片包要求 macOS 13.5 或更高版本。最低版本由包内可执行文件的部署目标决定，发布前请核对 `source-manifest.json` 和应用信息。清单检查只读取文件摘要。
+- 安装好的命令行工具支持 Node.js 20 及以上版本。开发、测试和桌面打包使用 Node.js 24。GitHub 发行以通过检查的主分支提交和对应版本标签为准。
+- 测试使用 Vitest 5。升级依赖时请复核 [package.json](../package.json) 中针对 `typescript-estree` 的 `minimatch` 版本覆盖，确认上游版本兼容后再移除。
