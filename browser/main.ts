@@ -74,6 +74,7 @@ const drafts = new Map<number, string>();
 const positions = new Map<number, {
   start: number; end: number; direction: HTMLTextAreaElement["selectionDirection"]; top: number; left: number;
 }>();
+const backupDraft = document.querySelector<HTMLButtonElement>("#backup-draft")!;
 const nextDraft = document.querySelector<HTMLButtonElement>("#next-draft")!;
 function beforeLeave(event: BeforeUnloadEvent) {
   event.preventDefault();
@@ -89,6 +90,7 @@ function updateDrafts() {
   const tag = document.querySelector<HTMLElement>("#draft-state")!;
   tag.hidden = !drafts.size;
   tag.textContent = drafts.size ? drafts.size+" 份修改尚未下载" : "";
+  backupDraft.hidden = docs.length > 1 || !drafts.size;
   nextDraft.hidden = drafts.size === 0;
   nextDraft.disabled = drafts.size === 1 && drafts.has(selected);
   const option = batch.options[selected];
@@ -527,15 +529,18 @@ function downloadFile(contents: string, type: string, filename: string) {
   link.download = filename;
   try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
 }
-document.querySelector("#backup-batch")!.addEventListener("click", () => {
-  if (docs.length < 2 || importing) return;
+function backupDrafts() {
+  if (importing) return;
+  const sources = docs.length ? docs : [{ name: "SKILL.md", text: original }];
   try {
-    downloadFile(writeBackup(docs,drafts,selected),"application/json","skillsync-drafts.json");
+    downloadFile(writeBackup(sources,drafts,selected),"application/json","skillsync-drafts.json");
     notice.textContent = "备份包含全部文档原文和修改。下次用「选择文件」恢复，原件不会被覆盖。";
   } catch (error) {
     notice.textContent = error instanceof Error ? error.message : "无法生成备份，当前编辑已保留。";
   }
-});
+}
+backupDraft.addEventListener("click", backupDrafts);
+document.querySelector("#backup-batch")!.addEventListener("click", backupDrafts);
 document.querySelector("#export-batch")!.addEventListener("click", () => {
   if (docs.length < 2 || importing) return;
   check();
@@ -578,6 +583,11 @@ window.addEventListener("keydown", event => {
   if (event.key === 'Escape' && importing) {
     event.preventDefault();
     cancelRead();
+    return;
+  }
+  if (event.key === "Escape" && !event.defaultPrevented && panel.contains(document.activeElement)) {
+    event.preventDefault();
+    input.focus();
     return;
   }
   if (event.shiftKey) {
