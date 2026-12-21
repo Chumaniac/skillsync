@@ -585,6 +585,11 @@ window.addEventListener("keydown", event => {
     cancelRead();
     return;
   }
+  if (event.key === "Escape" && !event.defaultPrevented && panel.contains(document.activeElement)) {
+    event.preventDefault();
+    input.focus();
+    return;
+  }
   if (event.shiftKey) {
     if (event.key === "F8" && !event.metaKey && !event.ctrlKey && !nextButton.disabled && states.length) {
       event.preventDefault();

@@ -50,6 +50,7 @@ button:disabled{opacity:.5;cursor:default}
 #example{margin-left:auto;border:0}
 .capacity{padding:0 24px 20px;font-size:12px}
 .result-panel{border-left:1px solid var(--line)}
+#return-tip{padding:0;font-size:12px}
 .result-panel h2{font-size:14px;margin-right:auto}
 .result-indicator svg{display:none;width:20px;height:20px;color:var(--valid)}
 [data-state=valid] .result-indicator svg{display:block}
