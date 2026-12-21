@@ -18,3 +18,12 @@ Native smoke checks use port 19012, a dedicated canonical cache directory and no
 完整可移动程序的构建步骤、运行时闭包和许可要求见[构建说明](../docs/build.md)。
 
 The 0.4.1 workbench can check retained repair originals, restore to a new private copy and verify it without changing the selected directory. Source build identity must match the package version and exact Git tree before runtime assembly. The release pipeline includes the portable Apple Silicon app and reports ad-hoc signing explicitly.
+
+## 早期独立桌面版
+
+SkillSync 的桌面应用和命令行工具在本仓库一起维护。[当前下载](../README.md)包含各平台的版本和使用说明。
+
+需要复现 2026 年 11 月 11 日的版本时，可查看[独立仓库最后一次提交的源码](https://github.com/Chumaniac/skillsync/tree/74afd81619b95ee807370e08362c788b48474b76)，或从对应发行页下载当时的 Mac 安装包、使用指南和校验文件。
+
+- [初版](https://github.com/Chumaniac/skillsync/releases/tag/user-2026.11.11)
+- [中文界面版](https://github.com/Chumaniac/skillsync/releases/tag/user-2026.11.11-zh)
