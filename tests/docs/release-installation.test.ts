@@ -4,6 +4,15 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
 describe("release documentation", () => {
+  it("checks the CLI archive separately from desktop assets in both languages", async () => {
+    const guides = await Promise.all(["README.md", "README.en.md"].map(file => readFile(file, "utf8")));
+    const examples = guides.map(guide => guide.match(/```bash\n\(\n[\s\S]*?\n\)\n```/)?.[0]);
+    expect(examples[0]).toContain("set -eu");
+    expect(examples[0]).toContain('package="chumanic-skillsync-0.4.1.tgz"');
+    expect(examples[0]).toMatch(/\$2 == file.*release-checksums\.txt > checksums\.txt\n +shasum -a 256 -c checksums\.txt\n +npm install/);
+    expect(examples[1]).toBe(examples[0]);
+  });
+
   it("documents the read-only boundary, supported commands, and profile evidence", async () => {
     const readme = await readFile("README.en.md", "utf8");
     const security = await readFile("docs/security-boundary.md", "utf8");

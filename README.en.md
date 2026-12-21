@@ -2,7 +2,7 @@
 
 # SkillSync
 
-[中文](README.md)
+[中文](README.md) · [All projects](https://chumaniac.github.io/Chumaniac/)
 
 [![Build](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml/badge.svg?branch=main)](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml) [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
@@ -12,7 +12,7 @@ Review an AI skill before you install it. Check the folder for declared permissi
 
 The default check works offline. It does not execute Skill scripts and does not read credentials.
 
-**[Check a SKILL.md file](https://chumaniac.github.io/skillsync/)** · [Download the desktop tools](https://github.com/Chumaniac/skillsync/releases/latest) · [CLI release v0.4.1](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1)
+**[Check a SKILL.md file](https://chumaniac.github.io/skillsync/)** · [Download the desktop tools](https://github.com/Chumaniac/skillsync/releases/tag/desktop-2026.12.18.4) · [CLI release v0.4.1](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1)
 
 The browser editor checks the text you provide. Back up a batch to keep the originals and your edits together. For a full directory review, use the workbench or CLI. Share the counts alone when paths and filenames should stay private.
 
@@ -20,10 +20,14 @@ Developers can start with the [TypeScript scanners](src/scanners/), [target prof
 
 ## Downloads
 
+Desktop [2026.12.18.4](https://github.com/Chumaniac/skillsync/releases/tag/desktop-2026.12.18.4) · [SHA256SUMS](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SHA256SUMS)
+
 | Edition | Windows x64 | Mac (Apple silicon) | Linux x64 |
 | --- | --- | --- | --- |
-| Workbench for local folders | [ZIP](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-workbench-windows-x64.zip) | [App](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-macos-arm64.zip) | [tar.gz](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-workbench-linux-x64.tar.gz) |
-| Offline SKILL.md checker | [ZIP](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-offline-windows-x64.zip) | — | [tar.gz](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-offline-linux-x64.tar.gz) |
+| Workbench for local folders | [ZIP](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SkillSync-workbench-windows-x64.zip) | [App](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SkillSync-macos-arm64.zip) | [tar.gz](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SkillSync-workbench-linux-x64.tar.gz) |
+| Offline SKILL.md checker | [ZIP](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SkillSync-offline-windows-x64.zip) | — | [tar.gz](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SkillSync-offline-linux-x64.tar.gz) |
+
+The Mac workbench requires Apple silicon and macOS 13.5 or later. It is locally signed and has not been notarized by Apple.
 
 Extract the workbench and run `Start.cmd` on Windows or `./start.sh` on Linux. Keep the terminal open. To review Windows write access, open the script’s Properties → Security tab.
 
@@ -39,15 +43,25 @@ The browser checker accepts pasted text or up to eight Markdown files. Press Shi
 
 The CLI package on [GitHub Releases](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1) includes a CLI tarball, checksums, an SBOM and a source manifest. Installation needs Node.js 20+.
 
+On macOS or Linux, start in a folder with no existing `skillsync-tools` subdirectory. The commands check just the CLI archive against the release list and stop if the download or verification fails.
+
 ```bash
-release_base="https://github.com/Chumaniac/skillsync/releases/download/v0.4.1"
-for asset in chumanic-skillsync-0.4.1.tgz checksums.txt sbom.cyclonedx.json release-manifest.json; do
-  curl --fail --location --output "$asset" "$release_base/$asset"
-done
-shasum -a 256 -c checksums.txt
-npm install --prefix ./skillsync-tools ./chumanic-skillsync-0.4.1.tgz
-./skillsync-tools/node_modules/.bin/skillsync --version
+(
+  set -eu
+  mkdir skillsync-tools
+  cd skillsync-tools
+  release_base="https://github.com/Chumaniac/skillsync/releases/download/v0.4.1"
+  package="chumanic-skillsync-0.4.1.tgz"
+  curl -fsSL "$release_base/$package" -o "$package"
+  curl -fsSL "$release_base/checksums.txt" -o release-checksums.txt
+  awk -v file="$package" 'NF == 2 && $2 == file {print $1 "  " file}' release-checksums.txt > checksums.txt
+  shasum -a 256 -c checksums.txt
+  npm install --prefix . --ignore-scripts "./$package"
+  ./node_modules/.bin/skillsync --version
+)
 ```
+
+Run `./skillsync-tools/node_modules/.bin/skillsync verify --path ./my-skill --target codex` from the same folder. Replace `./my-skill` with a directory containing `SKILL.md`.
 
 **From source:**
 

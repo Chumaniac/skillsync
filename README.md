@@ -2,13 +2,13 @@
 
 # SkillSync
 
-[English](README.en.md)
+[English](README.en.md) · [全部项目](https://chumaniac.github.io/Chumaniac/)
 
 [![Build](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml/badge.svg?branch=main)](https://github.com/Chumaniac/skillsync/actions/workflows/skillsync.yml) [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
 拿到一份 AI 技能，先查它需要哪些权限、能在哪些工具里使用，再决定是否安装。SkillSync 在本机检查文件，默认不运行技能脚本。
 
-**[在线检查 SKILL.md](https://chumaniac.github.io/skillsync/)** · [下载桌面版](https://github.com/Chumaniac/skillsync/releases/latest) · [命令行快速开始](#命令行快速开始)
+**[在线检查 SKILL.md](https://chumaniac.github.io/skillsync/)** · [下载桌面版](https://github.com/Chumaniac/skillsync/releases/tag/desktop-2026.12.18.4) · [命令行快速开始](#命令行快速开始)
 
 ## 从一份文件开始
 
@@ -22,10 +22,12 @@
 
 ## 下载
 
+桌面版 [2026.12.18.4](https://github.com/Chumaniac/skillsync/releases/tag/desktop-2026.12.18.4) · [SHA256SUMS](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SHA256SUMS)
+
 | 版本 | 用途 | 下载 |
 | --- | --- | --- |
-| 工作台 | 检查整个技能文件夹，查看来源、声明的权限和文件变化 | [Windows x64](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-workbench-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-workbench-linux-x64.tar.gz) |
-| 轻量版 | 检查 SKILL.md 中名称和用途的格式 | [Windows x64](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-offline-windows-x64.zip) · [Linux x64](https://github.com/Chumaniac/skillsync/releases/latest/download/SkillSync-offline-linux-x64.tar.gz) |
+| 工作台 | 检查整个技能文件夹，查看来源、声明的权限和文件变化 | [Windows x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SkillSync-workbench-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SkillSync-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SkillSync-workbench-linux-x64.tar.gz) |
+| 轻量版 | 检查 SKILL.md 中名称和用途的格式 | [Windows x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SkillSync-offline-windows-x64.zip) · [Linux x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SkillSync-offline-linux-x64.tar.gz) |
 
 Mac 工作台需 Apple 芯片和 macOS 13.5 或更高版本，采用本地签名，未经 Apple 公证。
 
@@ -39,7 +41,31 @@ Windows 下请在脚本的「属性 → 安全」中核对谁有权修改文件�
 
 ## 命令行快速开始
 
-从源码运行需要 Node.js 20 或更高版本。下面的命令在自带的示例目录上做一次只读检查：
+需要 Node.js 20 或更高版本。[GitHub 发行版 v0.4.1](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1) 包含 `artifacts` 命令，npm 上的 0.1.0 还没有这个命令。
+
+在 macOS 或 Linux 上，选一个没有 `skillsync-tools` 子目录的位置运行以下命令。它只校验并安装命令行包，下载或校验失败就会停止。
+
+```bash
+(
+  set -eu
+  mkdir skillsync-tools
+  cd skillsync-tools
+  release_base="https://github.com/Chumaniac/skillsync/releases/download/v0.4.1"
+  package="chumanic-skillsync-0.4.1.tgz"
+  curl -fsSL "$release_base/$package" -o "$package"
+  curl -fsSL "$release_base/checksums.txt" -o release-checksums.txt
+  awk -v file="$package" 'NF == 2 && $2 == file {print $1 "  " file}' release-checksums.txt > checksums.txt
+  shasum -a 256 -c checksums.txt
+  npm install --prefix . --ignore-scripts "./$package"
+  ./node_modules/.bin/skillsync --version
+)
+```
+
+在当前目录运行 `./skillsync-tools/node_modules/.bin/skillsync verify --path ./my-skill --target codex`，将 `./my-skill` 换成含有 `SKILL.md` 的目录。
+
+### 从源码试用
+
+下面的命令在自带的示例目录上做一次只读检查。
 
 ```sh
 git clone https://github.com/Chumaniac/skillsync.git
@@ -48,8 +74,6 @@ npm ci
 npm run build
 node dist/cli/index.js verify --path fixtures/product/trust-loop/review --target codex
 ```
-
-检查自己的 Skill 时，把 `--path` 换成含有 `SKILL.md` 的目录。
 
 ## 可以做什么
 
@@ -76,6 +100,4 @@ node dist/cli/index.js verify --path fixtures/product/trust-loop/review --target
 
 ## 参与
 
-[贡献指南](CONTRIBUTING.md) · [报告安全问题](SECURITY.md) · 许可证：[MIT](LICENSE)
-
-[参与贡献](CONTRIBUTING.md) · [社区准则](CODE_OF_CONDUCT.md) · [安全说明](SECURITY.md) · [私下报告安全问题](https://github.com/Chumaniac/skillsync/security/advisories/new)
+[贡献指南](CONTRIBUTING.md) · [社区准则](CODE_OF_CONDUCT.md) · [安全说明](SECURITY.md) · [私下报告安全问题](https://github.com/Chumaniac/skillsync/security/advisories/new) · [MIT 许可](LICENSE)
