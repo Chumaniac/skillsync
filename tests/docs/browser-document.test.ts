@@ -80,6 +80,16 @@ it("lists every file without disclosing its contents or marking drafts saved", (
   expect(JSON.stringify(report)).not.toMatch(/secret|private/);
 });
 
+it("round-trips one incomplete draft, including a deliberately cleared editor",async()=>{
+  const {readBackup,writeBackup}=await import("../../browser/document");
+  const docs=[{name:"SKILL.md",text:"原文\r\n"}];
+  for(const draft of ["---\nname: [",""]){
+    const drafts=new Map([[0,draft]]);
+    const file=new File([writeBackup(docs,drafts,0)],"backup.json");
+    expect(await readBackup(file)).toEqual({docs,drafts,selected:0});
+  }
+});
+
 it("validates an entire backup before replacing the current batch",async()=>{
   const {readBackup, writeBackup}=await import("../../browser/document");
   const docs=[{name:"SKILL.md",text:"a\r\nb"},{name:"SKILL.md",text:"other"}];
