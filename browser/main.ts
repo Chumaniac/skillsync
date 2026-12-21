@@ -231,13 +231,15 @@ function oversized() {
 }
 function checkInsertion(event: Event, text: string | null) {
   if (!text) return;
+  // Textareas normalize CRLF. Even all-CRLF input cannot shrink by more than half.
+  if (text.length <= byteLimit * 2) text = text.replace(/\r\n?/g, "\n");
   const { value, selectionStart, selectionEnd } = input;
   const length = value.length - (selectionEnd - selectionStart) + text.length;
   if (length * 3 <= byteLimit) return;
   if (length > byteLimit || tooLarge(value.slice(0, selectionStart) + text + value.slice(selectionEnd))) {
     event.preventDefault();
-    oversized();
-    message.textContent = "本次输入超过 24 KiB，原文已保留。";
+    // The rejected insertion never changes the document or its check result.
+    notice.textContent = "本次输入超过 24 KiB，原文和检查结果已保留。";
   }
 }
 input.addEventListener("paste", event => checkInsertion(event, event.clipboardData?.getData("text/plain") ?? null));
