@@ -320,10 +320,32 @@ function check() {
   let count = 0;
   for (const _char of body.trim()) count++;
   values.push(["正文", count + " 字"]);
-  for (const [key,value] of values) {
+  const header = text.slice(0, parsed.value.sourceRange.end);
+  for (const [index, [key,value]] of values.entries()) {
     const term = document.createElement("dt"), detail = document.createElement("dd");
     term.textContent = key === "name" ? "技能名称" : key === "description" ? "用途说明" : key;
-    detail.textContent = value;
+    // Link only a literal top-level key or the parsed body, never a duplicate in prose.
+    const match = key === "name" ? /^name[ \t]*:[ \t]*/m.exec(header)
+      : key === "description" ? /^description[ \t]*:[ \t]*/m.exec(header) : null;
+    const start = index === values.length - 1 && body.trim()
+      ? header.length + body.length - body.trimStart().length
+      : match ? match.index + match[0].length : undefined;
+    if (start !== undefined && start < text.length) {
+      const jump = document.createElement("button");
+      jump.type = "button";
+      jump.className = "field-link";
+      jump.textContent = value || "—";
+      jump.title = "定位" + term.textContent;
+      jump.setAttribute("aria-label", jump.title + " · " + jump.textContent);
+      jump.setAttribute("aria-controls", "source");
+      jump.addEventListener("click", () => {
+        if (text !== input.value) return;
+        const end = text.indexOf("\n", start);
+        selectRange(start, end < 0 ? text.length : end);
+        input.scrollIntoView({block: "nearest"});
+      });
+      detail.append(jump);
+    } else detail.textContent = value;
     fields.append(term,detail);
   }
 }
