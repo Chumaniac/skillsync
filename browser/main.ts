@@ -82,11 +82,26 @@ function beforeLeave(event: BeforeUnloadEvent) {
 }
 const stateLabels = {valid:"通过", advice:"建议调整", error:"需修改", idle:"待检查"};
 const queue = document.querySelector<HTMLElement>("#issue-queue")!;
+const lineError = document.querySelector<HTMLButtonElement>("#line-error")!;
+lineError.onclick = () => errorLocation ? locate.click() : input.focus();
 const addHeader = document.querySelector<HTMLButtonElement>("#insert-header")!;
 const undoHeader = document.querySelector<HTMLButtonElement>("#undo-header")!;
 let previousText: string | undefined;
 let problemLines: (number | undefined)[] = [];
+const queueToggle = document.querySelector<HTMLButtonElement>("#show-queue")!;
+const narrowQueue = window.matchMedia("(max-width: 800px)");
+function compactQueue(compact: boolean) {
+  batch.parentElement!.toggleAttribute("data-compact", compact);
+  queueToggle.setAttribute("aria-expanded", String(!compact));
+  queueToggle.textContent = compact ? "待处理与备份" : "收起列表";
+}
+queueToggle.onclick = () => {
+  compactQueue(queueToggle.getAttribute("aria-expanded") === "true");
+  queue.querySelector('[aria-pressed="true"]:not([hidden])')?.scrollIntoView({block:"nearest",inline:"nearest"});
+};
+narrowQueue.addEventListener("change", () => compactQueue(false));
 function buildQueue() {
+  compactQueue(false);
   queue.replaceChildren(...states.map((_, index) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -95,8 +110,7 @@ function buildQueue() {
     button.addEventListener("click", () => {
       if (importing) return;
       selectDocument(index);
-      if (errorLocation) locate.click();
-      else input.focus();
+      revealIssue();
     });
     return button;
   }));
@@ -112,6 +126,15 @@ function updateQueue() {
     if (button.lastElementChild!.textContent !== label) button.lastElementChild!.textContent = label;
   });
   queue.hidden = states.every(state=>state==="valid");
+}
+function revealIssue() {
+  if (errorLocation) locate.click();
+  else input.focus();
+  if (narrowQueue.matches) {
+    if (!batch.parentElement!.hidden) compactQueue(true);
+    const target = batch.parentElement!.hidden ? document.querySelector(".editor-panel")! : batch.parentElement!;
+    target.scrollIntoView({block:"start"});
+  }
 }
 const header = "---\nname: \ndescription: \n---\n";
 addHeader.onclick = () => {
@@ -132,6 +155,9 @@ undoHeader.onclick = () => {
   input.focus();
 };
 function updateDrafts() {
+  const showIssue = panel.dataset.state === "error";
+  lineError.parentElement!.hidden = !showIssue;
+  lineError.textContent = showIssue ? message.textContent : "";
   addHeader.hidden = panel.dataset.state !== "error" || /^\s*---/.test(input.value) || tooLarge(header + input.value);
   undoHeader.hidden = previousText === undefined;
   addHeader.parentElement!.hidden = addHeader.hidden && undoHeader.hidden;
@@ -539,7 +565,12 @@ input.addEventListener("input", () => {
   clear();
   updateDrafts();
 });
-function inspect() { check(); updateDrafts(); focusResult(); }
+function inspect() {
+  check();
+  updateDrafts();
+  if (panel.dataset.state === "valid") compactQueue(false);
+  focusResult();
+}
 document.querySelector("#check")!.addEventListener("click", inspect);
 function canReplace() {
   return !drafts.size || window.confirm("仍有 "+drafts.size+" 份修改尚未下载。放弃这些修改并继续吗？");
@@ -553,6 +584,7 @@ document.querySelector("#example")!.addEventListener("click", () => {
   positions.clear();
   batch.replaceChildren();
   queue.replaceChildren();
+  compactQueue(false);
   batch.parentElement!.hidden = true;
   loadDocument("示例 · SKILL.md", example);
   input.focus();
@@ -588,12 +620,15 @@ nextDraft.addEventListener("click", () => {
     }
   }
 });
-batch.addEventListener("change", () => selectDocument(batch.selectedIndex));
+batch.addEventListener("change", () => {
+  selectDocument(batch.selectedIndex);
+  if (panel.dataset.state === "error") revealIssue();
+});
 function goToProblem(direction: 1 | -1) {
   const next = nextProblem(states, selected, direction);
   if (next < 0) return;
   selectDocument(next);
-  if (errorLocation) locate.click();
+  if (panel.dataset.state === "error") revealIssue();
   else focusResult();
 }
 prevButton.addEventListener("click", () => goToProblem(-1));

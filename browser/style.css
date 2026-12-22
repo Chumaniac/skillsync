@@ -223,3 +223,39 @@ body :is(button,[role=button])[aria-busy=true] {cursor:progress}
   #workspace .batch>label { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
   #workspace .batch select { grid-column:1/-1 }
 }
+
+#show-queue { display:none }
+.line-help:not([hidden]) { border-left:3px solid var(--error-ink); background:color-mix(in srgb,var(--error-ink) 7%,var(--surface)) }
+#line-error { display:block; text-align:left; width:100%; white-space:normal; padding:10px 14px; border:0; color:var(--error-ink); background:none; font:500 13px/1.65 var(--font) }
+#line-error:hover { text-decoration:underline; text-underline-offset:3px }
+#workspace .header-repair { padding:6px 14px; background:var(--surface) }
+#workspace .header-repair button { width:auto; min-height:38px }
+#workspace .editor-panel { scroll-margin-top:10px }
+@media (min-width:1120px) {
+  #workspace:not(.expanded) .document-desk:has(.batch:not([hidden])) { display:grid;grid-template-columns:248px minmax(0,1fr);gap:20px;align-items:start }
+  #workspace .batch { grid-template-columns:minmax(0,1fr);background:transparent; padding:0;gap:12px }
+  #workspace .batch label { font-weight:600; color:var(--ink) }
+  #workspace .batch select { min-width:0 }
+  #workspace #issue-queue:not([hidden]) { grid-template-columns:minmax(0,1fr) }
+  #workspace #issue-queue button { display:grid; justify-content:stretch;gap:3px;text-align:start }
+  #workspace #issue-queue button[aria-pressed=true] { background:color-mix(in srgb,var(--accent) 9%,var(--surface)) }
+  .checklist-export { border-top:1px solid var(--line);padding-top:14px;gap:8px }
+  .checklist-export button { width:100% }
+}
+@media(max-width:800px){
+  #workspace .batch { gap:8px;padding:8px;background:transparent }
+  #issue-queue:not([hidden]) { display:flex;overflow:auto;scroll-snap-type:x proximity;padding:3px 0 6px }
+  #workspace #issue-queue button:not([hidden]) { display:grid;gap:2px;text-align:left;max-width:175px;flex:none;scroll-snap-align:start;justify-content:stretch }
+  .checklist-export { gap:6px }.checklist-export span { flex-basis:100% }
+  .checklist-export :is(#export-batch,#backup-batch) { flex:1 1 auto;width:auto;min-width:0 }
+  #workspace:not(.expanded) .editor-panel #source { height:clamp(200px,34dvh,400px);min-height:180px }
+  #workspace .editor-panel .panel-heading { min-height:48px }
+  #workspace .columns .editor-panel { overflow:clip }
+  .editor-panel .actions { position:sticky;bottom:0;background:var(--surface);z-index:1;padding-bottom:max(12px,env(safe-area-inset-bottom)) }
+  #workspace .batch[data-compact] :is(.checklist-export,#issue-queue:not([hidden])) { display:none }
+  #workspace .batch[data-compact] .batch-actions { display:none }
+  #workspace .batch[data-compact] { grid-template-columns:minmax(0,1fr) auto }
+  #workspace .batch[data-compact] #batch { grid-column:1;min-width:0;width:100% }
+  #workspace .batch #show-queue { display:block;font-size:13px;min-height:44px;padding-inline:10px }
+  #workspace .batch:not([data-compact]) #show-queue { grid-row:1;grid-column:1/-1;justify-self:end }
+}
