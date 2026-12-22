@@ -100,8 +100,25 @@ queueToggle.onclick = () => {
   queue.querySelector('[aria-pressed="true"]:not([hidden])')?.scrollIntoView({block:"nearest",inline:"nearest"});
 };
 narrowQueue.addEventListener("change", () => compactQueue(false));
+const track = document.querySelector<HTMLElement>("#batch-track")!;
 function buildQueue() {
   compactQueue(false);
+  track.replaceChildren(...states.map((_, index) => {
+    const step = document.createElement("button");
+    step.type = "button";
+    step.textContent = String(index + 1);
+    step.addEventListener("click", () => {
+      if (importing) return;
+      selectDocument(index);
+      if (panel.dataset.state === "error") revealIssue();
+      else {
+        if (narrowQueue.matches) compactQueue(true);
+        input.focus({preventScroll:true});
+        input.scrollIntoView({block:"nearest"});
+      }
+    });
+    return step;
+  }));
   queue.replaceChildren(...states.map((_, index) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -118,6 +135,17 @@ function buildQueue() {
 function updateQueue() {
   problemLines[selected] = errorLocation?.line;
   states.forEach((state, index) => {
+    const step = track.children[index] as HTMLButtonElement;
+    const description = (index + 1) + " · " + docs[index]!.name + " · " + stateLabels[state] + (drafts.has(index) ? " · 修改未下载" : "");
+    if (step.title !== description) {
+      step.title = description;
+      step.setAttribute("aria-label", description);
+      step.dataset.state = state;
+      step.toggleAttribute("data-draft", drafts.has(index));
+    }
+    step.setAttribute("aria-pressed", String(index === selected));
+    const badge = state === "error" ? "!" : state === "valid" ? "✓" : state === "advice" ? "?" : "·";
+    if (step.dataset.badge !== badge) step.dataset.badge = badge;
     const button = queue.children[index] as HTMLButtonElement;
     button.hidden = state === "valid";
     button.setAttribute("aria-pressed", String(index === selected));
@@ -579,6 +607,7 @@ document.querySelector("#example")!.addEventListener("click", () => {
   if (!canReplace()) return;
   docs = [];
   states = [];
+  track.replaceChildren();
   selected = 0;
   drafts.clear();
   positions.clear();

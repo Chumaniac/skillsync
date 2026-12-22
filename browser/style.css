@@ -259,3 +259,24 @@ body :is(button,[role=button])[aria-busy=true] {cursor:progress}
   #workspace .batch #show-queue { display:block;font-size:13px;min-height:44px;padding-inline:10px }
   #workspace .batch:not([data-compact]) #show-queue { grid-row:1;grid-column:1/-1;justify-self:end }
 }
+
+#batch-track { grid-column:1/-1;display:flex;isolation:isolate;gap:3px;padding:3px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line) }
+#workspace #batch-track button {
+  --hint:var(--idle); position:relative;flex:1;min-width:0;min-height:38px;
+  background:transparent;border:1px solid transparent;padding:2px 0 12px;border-radius:6px;
+  font:600 12px var(--mono);color:var(--muted)
+}
+#workspace #batch-track [data-state=valid] { --hint:var(--valid) }
+#workspace #batch-track [data-state=error] { --hint:var(--error) }
+#workspace #batch-track [data-state=advice] { --hint:var(--accent) }
+#batch-track [data-draft]::before { content:"";position:absolute;top:3px;right:3px;width:4px;height:4px;border-radius:50%;background:currentColor }
+#workspace #batch-track button:is(:hover,[aria-pressed=true]) {color:var(--ink);background:var(--surface);border-color:var(--control-line)}
+#workspace #batch-track [aria-pressed=true] {box-shadow:0 1px 3px #0001;outline:1px solid var(--accent);outline-offset:-1px}
+#workspace #batch-track button:focus-visible { outline:2px solid var(--focus); outline-offset:0 }
+@media(max-width:800px) { #workspace #batch-track button {min-height:44px} }
+
+#workspace #batch-track button::after {
+  content:attr(data-badge);position:absolute;inset:auto 15% 3px;height:11px;background:none;color:var(--hint);
+  font:700 11px/11px system-ui;text-align:center
+}
+#workspace #batch-track [data-state=error]::after { color:var(--error-ink) }
