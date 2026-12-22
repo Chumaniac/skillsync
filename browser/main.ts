@@ -171,6 +171,7 @@ const target = document.querySelector<HTMLInputElement>("#line-target")!;
 const feedback = document.querySelector<HTMLElement>("#line-feedback")!;
 const goLine = document.querySelector<HTMLButtonElement>("#go-line")!;
 goLine.addEventListener("click", () => {
+  endFind();
   lineForm.hidden = false;
   target.value = String(documentLocation(input.value, input.selectionStart).line);
   feedback.textContent = "共 " + lines + " 行";
@@ -200,8 +201,11 @@ lineForm.addEventListener("submit", event => {
 locate.addEventListener("click", () => {
   if (errorLocation) selectRange(errorLocation.start, errorLocation.end);
 });
-function selectRange(start: number, end: number) {
-  closeJump();
+function selectRange(start: number, end: number, keepSearch = false) {
+  if (!keepSearch) {
+    endFind();
+    closeJump();
+  }
   input.setSelectionRange(start, end);
   showPosition();
   // Keep the selection in view when the text wraps.
@@ -216,6 +220,74 @@ function selectRange(start: number, end: number) {
   input.scrollTop = Math.max(0, measure.scrollHeight - input.clientHeight / 2);
   measure.remove();
 }
+const find = document.querySelector<HTMLButtonElement>("#find")!;
+const searchForm = document.querySelector<HTMLFormElement>("#find-form")!;
+const term = document.querySelector<HTMLInputElement>("#find-term")!;
+const total = document.querySelector<HTMLOutputElement>("#find-total")!;
+const preview = document.querySelector<HTMLButtonElement>("#find-preview")!;
+const previousHit = document.querySelector<HTMLButtonElement>("#find-prev")!;
+const nextHit = document.querySelector<HTMLButtonElement>("#find-next")!;
+let hits: number[] = [], hit = 0;
+function endFind() {
+  if (searchForm.hidden) return;
+  searchForm.hidden = true;
+  find.setAttribute("aria-expanded", "false");
+  hits = [];
+  preview.replaceChildren();
+}
+function showHit(delta: number) {
+  previousHit.disabled = nextHit.disabled = hits.length < 2;
+  preview.hidden = !hits.length;
+  if (!hits.length) {
+    total.value = term.value ? "无匹配" : "";
+    preview.replaceChildren();
+    return;
+  }
+  hit = (hit + delta + hits.length) % hits.length;
+  const start = hits[hit]!, end = start + term.value.length;
+  const line = documentLocation(input.value, start).line;
+  total.value = (hit+1) + " / " + hits.length;
+  const mark = document.createElement("mark");
+  mark.textContent = term.value;
+  preview.replaceChildren("第 " + line + " 行  " + input.value.slice(Math.max(0,start-8),start).split("\n").pop(),
+    mark, input.value.slice(end,end+42).split("\n")[0] ?? "");
+  selectRange(start, end, true);
+}
+function findInDocument() {
+  hits = [];
+  const query = term.value, text = input.value;
+  if (query) {
+    for (let index = text.indexOf(query); index !== -1; index = text.indexOf(query,index+query.length)) hits.push(index);
+  }
+  hit = Math.max(0,hits.findIndex(start=>start>=input.selectionStart));
+  showHit(0);
+}
+function returnToHit() {
+  endFind();
+  input.focus();
+}
+find.addEventListener("click", () => {
+  if (!searchForm.hidden) return returnToHit();
+  lineForm.hidden = true;
+  searchForm.hidden = false;
+  find.setAttribute("aria-expanded","true");
+  const selection = input.value.slice(input.selectionStart, input.selectionEnd);
+  if (selection && selection.length <= term.maxLength && !selection.includes("\n")) term.value = selection;
+  term.focus();
+  term.select();
+  findInDocument();
+});
+term.addEventListener("input",findInDocument);
+previousHit.addEventListener("click",()=>showHit(-1));
+preview.addEventListener("click",returnToHit);
+document.getElementById("find-close")!.addEventListener("click",returnToHit);
+searchForm.addEventListener("submit",event=>{event.preventDefault(); showHit(1);});
+term.addEventListener("keydown",event=>{
+  if (event.key === "Enter" && !event.isComposing && !event.ctrlKey && !event.metaKey) {
+    event.preventDefault();
+    showHit(event.shiftKey ? -1 : 1);
+  }
+});
 const fields = document.querySelector<HTMLElement>("#fields")!;
 const example = "---\nname: inventory-check\ndescription: 对照清单核对库存。\n---\n\n先读取清单，再逐项核对应有与实收数量。";
 
@@ -382,6 +454,8 @@ function cancelRead() {
 }
 stopRead.addEventListener('click', cancelRead);
 function loadDocument(name:string, text:string) {
+  endFind();
+  term.value = "";
   lineForm.hidden = true;
   importing?.abort();
   setExpanded(false);
@@ -402,6 +476,7 @@ function loadDocument(name:string, text:string) {
 }
 loadDocument("示例 · SKILL.md", example);
 input.addEventListener("input", () => {
+  endFind();
   importing?.abort();
   if (filename.textContent === "示例 · SKILL.md" && !docs.length) filename.textContent = "正在编辑 · SKILL.md";
   notice.textContent = "";
@@ -592,6 +667,17 @@ save.addEventListener("click", () => {
 });
 window.addEventListener("keydown", event => {
   if (event.isComposing || event.altKey) return;
+  if (event.key === "Escape" && !searchForm.hidden && (event.target === input || searchForm.contains(event.target as Node))) {
+    event.preventDefault();
+    returnToHit();
+    return;
+  }
+  if ((event.target === input || event.target === term) && (event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === "f") {
+    event.preventDefault();
+    if (searchForm.hidden) find.click();
+    else { term.focus(); term.select(); }
+    return;
+  }
   if (event.key === "Escape" && !lineForm.hidden) {
     event.preventDefault();
     closeJump();

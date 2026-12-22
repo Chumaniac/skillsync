@@ -172,7 +172,7 @@ body :is(button,[role=button])[aria-busy=true] {cursor:progress}
   #workspace .panel-heading { background:var(--surface); min-height:54px; padding-inline:20px }
   .editor-panel .doc-tools { background:var(--surface-2); padding-inline:14px; flex-wrap:wrap; gap:4px }
   .editor-panel .doc-tools button { background:transparent; border-radius:6px; padding-inline:9px }
-  .editor-panel .doc-tools button:hover { background:var(--surface) }
+  .editor-panel .doc-tools button:hover { background:var(--surface); color:var(--ink) }
   #workspace .editor-panel :is(#source,textarea.diagnostic-measure) { font-size:15px; line-height:1.95; padding-block:22px }
   #workspace .editor-panel #source { height:clamp(296px,39vh,600px) }
   #workspace.expanded .editor-panel #source { height:64vh }
@@ -189,3 +189,23 @@ body :is(button,[role=button])[aria-busy=true] {cursor:progress}
     #fields .field-link { min-height:44px }
   }
 }
+
+@media screen {
+  #find-form:not([hidden]) { display:flex; gap:4px; align-items:center; flex-wrap:wrap; padding:6px 14px 10px; background:var(--surface-2); border-bottom:1px solid var(--line) }
+  #find-term { flex:auto; width:8em; max-width:330px; padding:9px 12px; color:var(--ink); background:var(--surface); border:1px solid var(--control-line); font:14px var(--font); border-radius:8px }
+  #find-total { margin-inline:6px; font:12px var(--mono); color:var(--muted) }
+  #find-form button { padding:5px; min-width:36px; min-height:36px; border:0; background:transparent; color:var(--ink); justify-content:center; font-size:17px }
+  #find-form button:hover:not(:disabled), #workspace #find[aria-expanded=true] { color:var(--ink); background:var(--surface); box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 10%,transparent) }
+  #find-form #find-preview:not([hidden]) { display:block; width:100%; text-align:start; padding:7px 12px; font:13px/1.5 var(--mono); white-space:pre; overflow:hidden; text-overflow:ellipsis; background:var(--surface); color:var(--muted) }
+  #find-preview mark { background:color-mix(in srgb,var(--accent) 20%,var(--surface)); color:var(--ink); font-weight:600; border-radius:3px }
+  #workspace #source::selection { background:color-mix(in srgb,var(--accent) 24%,transparent) }
+  @media(max-width:520px) {
+    #workspace .doc-tools { padding-inline:6px; gap:1px }
+    #workspace .doc-tools button { min-height:42px; padding-inline:6px; gap:4px }
+    #find-form:not([hidden]) { padding-inline:8px }
+    #find-term { flex-basis:100%; font-size:16px; max-width:none }
+    #find-total { margin-inline-end:auto }
+    #find-form button { min-height:44px; min-width:44px }
+  }
+}
+@media print { #find-form { display:none } }

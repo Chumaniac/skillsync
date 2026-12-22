@@ -73,8 +73,17 @@ SOFTWARE.
   <button type="button" id="to-start" aria-controls="source"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M12 20V9m-5 5 5-5 5 5"/></svg>开头</button>
   <button type="button" id="to-end" aria-controls="source"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14M12 4v11m-5-5 5 5 5-5"/></svg>末尾</button>
   <button type="button" id="go-line" aria-keyshortcuts="Control+G Meta+G" aria-controls="line-form" title="按行号定位 (Ctrl / ⌘ G)">跳行</button>
+  <button type="button" id="find" title="在文档中查找 (Ctrl / ⌘ F)" aria-controls="find-form" aria-expanded="false" aria-keyshortcuts="Control+f Meta+f"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg>查找</button>
   <span id="line-count"></span>
 </nav>
+<form id="find-form" role="search" hidden>
+  <input id="find-term" type="search" aria-label="在当前文档中查找" placeholder="查找原文" maxlength="160" autocomplete="off">
+  <output id="find-total" aria-live="polite"></output>
+  <button type="button" id="find-prev" title="上一个 (Shift + Enter)" aria-label="上一个匹配">↑</button>
+  <button type="submit" id="find-next" title="下一个 (Enter)" aria-label="下一个匹配">↓</button>
+  <button type="button" id="find-close" title="返回编辑 (Esc)" aria-label="关闭查找">×</button>
+  <button type="button" id="find-preview" hidden></button>
+</form>
 <form id="line-form" hidden novalidate>
   <label for="line-target">跳到第</label>
   <input id="line-target" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="line-feedback"> 行
