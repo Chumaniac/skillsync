@@ -81,7 +81,60 @@ function beforeLeave(event: BeforeUnloadEvent) {
   event.returnValue = "";
 }
 const stateLabels = {valid:"通过", advice:"建议调整", error:"需修改", idle:"待检查"};
+const queue = document.querySelector<HTMLElement>("#issue-queue")!;
+const addHeader = document.querySelector<HTMLButtonElement>("#insert-header")!;
+const undoHeader = document.querySelector<HTMLButtonElement>("#undo-header")!;
+let previousText: string | undefined;
+let problemLines: (number | undefined)[] = [];
+function buildQueue() {
+  queue.replaceChildren(...states.map((_, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.append(document.createElement("span"), document.createElement("small"));
+    button.firstElementChild!.textContent = (index + 1) + " · " + docs[index]!.name;
+    button.addEventListener("click", () => {
+      if (importing) return;
+      selectDocument(index);
+      if (errorLocation) locate.click();
+      else input.focus();
+    });
+    return button;
+  }));
+}
+function updateQueue() {
+  problemLines[selected] = errorLocation?.line;
+  states.forEach((state, index) => {
+    const button = queue.children[index] as HTMLButtonElement;
+    button.hidden = state === "valid";
+    button.setAttribute("aria-pressed", String(index === selected));
+    const line = problemLines[index];
+    const label = stateLabels[state] + (line ? " · 第 " + line + " 行" : "");
+    if (button.lastElementChild!.textContent !== label) button.lastElementChild!.textContent = label;
+  });
+  queue.hidden = states.every(state=>state==="valid");
+}
+const header = "---\nname: \ndescription: \n---\n";
+addHeader.onclick = () => {
+  const old = input.value;
+  if (addHeader.hidden || importing || tooLarge(header + old)) return;
+  input.value = header + old;
+  input.dispatchEvent(new Event("input", {bubbles:true}));
+  previousText = old;
+  undoHeader.hidden = undoHeader.parentElement!.hidden = false;
+  selectRange(10, 10);
+};
+undoHeader.onclick = () => {
+  if (previousText === undefined) return;
+  input.value = previousText;
+  input.dispatchEvent(new Event("input", {bubbles:true}));
+  check();
+  updateDrafts();
+  input.focus();
+};
 function updateDrafts() {
+  addHeader.hidden = panel.dataset.state !== "error" || /^\s*---/.test(input.value) || tooLarge(header + input.value);
+  undoHeader.hidden = previousText === undefined;
+  addHeader.parentElement!.hidden = addHeader.hidden && undoHeader.hidden;
   countLines();
   if (input.value !== clean) drafts.set(selected, input.value);
   else drafts.delete(selected);
@@ -98,6 +151,7 @@ function updateDrafts() {
     const current = panel.dataset.state;
     const result = current === "valid" ? (panel.dataset.advice === "true" ? "advice" : "valid") : current === "error" ? "error" : "idle";
     states[selected] = result;
+    updateQueue();
     const state = stateLabels[result];
     const passed = states.filter(item => item === "valid").length;
     const failed = states.filter(item => item === "error").length;
@@ -459,6 +513,7 @@ function loadDocument(name:string, text:string) {
   lineForm.hidden = true;
   importing?.abort();
   setExpanded(false);
+  previousText = undefined;
   filename.textContent = name;
   checked = undefined;
   forgetFix();
@@ -476,6 +531,7 @@ function loadDocument(name:string, text:string) {
 }
 loadDocument("示例 · SKILL.md", example);
 input.addEventListener("input", () => {
+  previousText = undefined;
   endFind();
   importing?.abort();
   if (filename.textContent === "示例 · SKILL.md" && !docs.length) filename.textContent = "正在编辑 · SKILL.md";
@@ -496,6 +552,7 @@ document.querySelector("#example")!.addEventListener("click", () => {
   drafts.clear();
   positions.clear();
   batch.replaceChildren();
+  queue.replaceChildren();
   batch.parentElement!.hidden = true;
   loadDocument("示例 · SKILL.md", example);
   input.focus();
@@ -568,10 +625,12 @@ async function importFile(files: FileList | null) {
       return;
     }
     const results: DocumentState[] = [];
+    const locations: (number | undefined)[] = [];
     const choices = incoming.length === 1 ? [] : incoming.map(({name,text},i) => {
       const result = parseSkillDocument((session.drafts.get(i) ?? text).replace(/\r\n?/g,"\n"));
       const state = !result.ok || missingFields(result.value.frontmatter).length ? "error"
         : suggestions(result.value.frontmatter).length ? "advice" : "valid";
+      locations.push(result.ok ? undefined : result.location?.line);
       results.push(state);
       return new Option((i+1) + " · " + (session.drafts.has(i) ? "未下载 · " : "") + stateLabels[state] + " · " + name, String(i));
     });
@@ -580,6 +639,8 @@ async function importFile(files: FileList | null) {
     positions.clear();
     docs = incoming;
     states = results;
+    problemLines = locations;
+    buildQueue();
     selected = session.selected;
     batch.replaceChildren(...choices);
     batch.parentElement!.hidden = !choices.length;

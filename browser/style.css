@@ -209,3 +209,17 @@ body :is(button,[role=button])[aria-busy=true] {cursor:progress}
   }
 }
 @media print { #find-form { display:none } }
+
+#issue-queue:not([hidden]) { grid-column:1/-1; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr)); gap:6px }
+#issue-queue button:not([hidden]) { min-width:0; min-height:46px; display:flex; justify-content:space-between; gap:8px; font:13px var(--mono); color:var(--ink); padding:8px 12px; background:var(--surface); border:1px solid var(--line); border-radius:8px }
+#issue-queue button:is(:hover,[aria-pressed=true]) { border-color:var(--accent); box-shadow:inset 3px 0 var(--accent) }
+#issue-queue span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#issue-queue small { flex:none; font-size:12px; color:var(--error-ink) }
+.header-repair:not([hidden]) { padding:8px 16px; background:var(--surface-2) }
+.header-repair button { min-height:44px; width:100% }
+@media(max-width:600px) {
+  #workspace .workspace-heading { gap:10px; margin-bottom:12px }
+  #workspace .batch { padding:10px }
+  #workspace .batch>label { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  #workspace .batch select { grid-column:1/-1 }
+}
