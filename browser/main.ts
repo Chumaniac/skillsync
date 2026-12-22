@@ -81,7 +81,60 @@ function beforeLeave(event: BeforeUnloadEvent) {
   event.returnValue = "";
 }
 const stateLabels = {valid:"通过", advice:"建议调整", error:"需修改", idle:"待检查"};
+const queue = document.querySelector<HTMLElement>("#issue-queue")!;
+const addHeader = document.querySelector<HTMLButtonElement>("#insert-header")!;
+const undoHeader = document.querySelector<HTMLButtonElement>("#undo-header")!;
+let previousText: string | undefined;
+let problemLines: (number | undefined)[] = [];
+function buildQueue() {
+  queue.replaceChildren(...states.map((_, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.append(document.createElement("span"), document.createElement("small"));
+    button.firstElementChild!.textContent = (index + 1) + " · " + docs[index]!.name;
+    button.addEventListener("click", () => {
+      if (importing) return;
+      selectDocument(index);
+      if (errorLocation) locate.click();
+      else input.focus();
+    });
+    return button;
+  }));
+}
+function updateQueue() {
+  problemLines[selected] = errorLocation?.line;
+  states.forEach((state, index) => {
+    const button = queue.children[index] as HTMLButtonElement;
+    button.hidden = state === "valid";
+    button.setAttribute("aria-pressed", String(index === selected));
+    const line = problemLines[index];
+    const label = stateLabels[state] + (line ? " · 第 " + line + " 行" : "");
+    if (button.lastElementChild!.textContent !== label) button.lastElementChild!.textContent = label;
+  });
+  queue.hidden = states.every(state=>state==="valid");
+}
+const header = "---\nname: \ndescription: \n---\n";
+addHeader.onclick = () => {
+  const old = input.value;
+  if (addHeader.hidden || importing || tooLarge(header + old)) return;
+  input.value = header + old;
+  input.dispatchEvent(new Event("input", {bubbles:true}));
+  previousText = old;
+  undoHeader.hidden = undoHeader.parentElement!.hidden = false;
+  selectRange(10, 10);
+};
+undoHeader.onclick = () => {
+  if (previousText === undefined) return;
+  input.value = previousText;
+  input.dispatchEvent(new Event("input", {bubbles:true}));
+  check();
+  updateDrafts();
+  input.focus();
+};
 function updateDrafts() {
+  addHeader.hidden = panel.dataset.state !== "error" || /^\s*---/.test(input.value) || tooLarge(header + input.value);
+  undoHeader.hidden = previousText === undefined;
+  addHeader.parentElement!.hidden = addHeader.hidden && undoHeader.hidden;
   countLines();
   if (input.value !== clean) drafts.set(selected, input.value);
   else drafts.delete(selected);
@@ -98,6 +151,7 @@ function updateDrafts() {
     const current = panel.dataset.state;
     const result = current === "valid" ? (panel.dataset.advice === "true" ? "advice" : "valid") : current === "error" ? "error" : "idle";
     states[selected] = result;
+    updateQueue();
     const state = stateLabels[result];
     const passed = states.filter(item => item === "valid").length;
     const failed = states.filter(item => item === "error").length;
@@ -171,6 +225,7 @@ const target = document.querySelector<HTMLInputElement>("#line-target")!;
 const feedback = document.querySelector<HTMLElement>("#line-feedback")!;
 const goLine = document.querySelector<HTMLButtonElement>("#go-line")!;
 goLine.addEventListener("click", () => {
+  endFind();
   lineForm.hidden = false;
   target.value = String(documentLocation(input.value, input.selectionStart).line);
   feedback.textContent = "共 " + lines + " 行";
@@ -200,8 +255,11 @@ lineForm.addEventListener("submit", event => {
 locate.addEventListener("click", () => {
   if (errorLocation) selectRange(errorLocation.start, errorLocation.end);
 });
-function selectRange(start: number, end: number) {
-  closeJump();
+function selectRange(start: number, end: number, keepSearch = false) {
+  if (!keepSearch) {
+    endFind();
+    closeJump();
+  }
   input.setSelectionRange(start, end);
   showPosition();
   // Keep the selection in view when the text wraps.
@@ -216,6 +274,74 @@ function selectRange(start: number, end: number) {
   input.scrollTop = Math.max(0, measure.scrollHeight - input.clientHeight / 2);
   measure.remove();
 }
+const find = document.querySelector<HTMLButtonElement>("#find")!;
+const searchForm = document.querySelector<HTMLFormElement>("#find-form")!;
+const term = document.querySelector<HTMLInputElement>("#find-term")!;
+const total = document.querySelector<HTMLOutputElement>("#find-total")!;
+const preview = document.querySelector<HTMLButtonElement>("#find-preview")!;
+const previousHit = document.querySelector<HTMLButtonElement>("#find-prev")!;
+const nextHit = document.querySelector<HTMLButtonElement>("#find-next")!;
+let hits: number[] = [], hit = 0;
+function endFind() {
+  if (searchForm.hidden) return;
+  searchForm.hidden = true;
+  find.setAttribute("aria-expanded", "false");
+  hits = [];
+  preview.replaceChildren();
+}
+function showHit(delta: number) {
+  previousHit.disabled = nextHit.disabled = hits.length < 2;
+  preview.hidden = !hits.length;
+  if (!hits.length) {
+    total.value = term.value ? "无匹配" : "";
+    preview.replaceChildren();
+    return;
+  }
+  hit = (hit + delta + hits.length) % hits.length;
+  const start = hits[hit]!, end = start + term.value.length;
+  const line = documentLocation(input.value, start).line;
+  total.value = (hit+1) + " / " + hits.length;
+  const mark = document.createElement("mark");
+  mark.textContent = term.value;
+  preview.replaceChildren("第 " + line + " 行  " + input.value.slice(Math.max(0,start-8),start).split("\n").pop(),
+    mark, input.value.slice(end,end+42).split("\n")[0] ?? "");
+  selectRange(start, end, true);
+}
+function findInDocument() {
+  hits = [];
+  const query = term.value, text = input.value;
+  if (query) {
+    for (let index = text.indexOf(query); index !== -1; index = text.indexOf(query,index+query.length)) hits.push(index);
+  }
+  hit = Math.max(0,hits.findIndex(start=>start>=input.selectionStart));
+  showHit(0);
+}
+function returnToHit() {
+  endFind();
+  input.focus();
+}
+find.addEventListener("click", () => {
+  if (!searchForm.hidden) return returnToHit();
+  lineForm.hidden = true;
+  searchForm.hidden = false;
+  find.setAttribute("aria-expanded","true");
+  const selection = input.value.slice(input.selectionStart, input.selectionEnd);
+  if (selection && selection.length <= term.maxLength && !selection.includes("\n")) term.value = selection;
+  term.focus();
+  term.select();
+  findInDocument();
+});
+term.addEventListener("input",findInDocument);
+previousHit.addEventListener("click",()=>showHit(-1));
+preview.addEventListener("click",returnToHit);
+document.getElementById("find-close")!.addEventListener("click",returnToHit);
+searchForm.addEventListener("submit",event=>{event.preventDefault(); showHit(1);});
+term.addEventListener("keydown",event=>{
+  if (event.key === "Enter" && !event.isComposing && !event.ctrlKey && !event.metaKey) {
+    event.preventDefault();
+    showHit(event.shiftKey ? -1 : 1);
+  }
+});
 const fields = document.querySelector<HTMLElement>("#fields")!;
 const example = "---\nname: inventory-check\ndescription: 对照清单核对库存。\n---\n\n先读取清单，再逐项核对应有与实收数量。";
 
@@ -320,10 +446,32 @@ function check() {
   let count = 0;
   for (const _char of body.trim()) count++;
   values.push(["正文", count + " 字"]);
-  for (const [key,value] of values) {
+  const header = text.slice(0, parsed.value.sourceRange.end);
+  for (const [index, [key,value]] of values.entries()) {
     const term = document.createElement("dt"), detail = document.createElement("dd");
     term.textContent = key === "name" ? "技能名称" : key === "description" ? "用途说明" : key;
-    detail.textContent = value;
+    // Link only a literal top-level key or the parsed body, never a duplicate in prose.
+    const match = key === "name" ? /^name[ \t]*:[ \t]*/m.exec(header)
+      : key === "description" ? /^description[ \t]*:[ \t]*/m.exec(header) : null;
+    const start = index === values.length - 1 && body.trim()
+      ? header.length + body.length - body.trimStart().length
+      : match ? match.index + match[0].length : undefined;
+    if (start !== undefined && start < text.length) {
+      const jump = document.createElement("button");
+      jump.type = "button";
+      jump.className = "field-link";
+      jump.textContent = value || "—";
+      jump.title = "定位" + term.textContent;
+      jump.setAttribute("aria-label", jump.title + " · " + jump.textContent);
+      jump.setAttribute("aria-controls", "source");
+      jump.addEventListener("click", () => {
+        if (text !== input.value) return;
+        const end = text.indexOf("\n", start);
+        selectRange(start, end < 0 ? text.length : end);
+        input.scrollIntoView({block: "nearest"});
+      });
+      detail.append(jump);
+    } else detail.textContent = value;
     fields.append(term,detail);
   }
 }
@@ -360,9 +508,12 @@ function cancelRead() {
 }
 stopRead.addEventListener('click', cancelRead);
 function loadDocument(name:string, text:string) {
+  endFind();
+  term.value = "";
   lineForm.hidden = true;
   importing?.abort();
   setExpanded(false);
+  previousText = undefined;
   filename.textContent = name;
   checked = undefined;
   forgetFix();
@@ -380,6 +531,8 @@ function loadDocument(name:string, text:string) {
 }
 loadDocument("示例 · SKILL.md", example);
 input.addEventListener("input", () => {
+  previousText = undefined;
+  endFind();
   importing?.abort();
   if (filename.textContent === "示例 · SKILL.md" && !docs.length) filename.textContent = "正在编辑 · SKILL.md";
   notice.textContent = "";
@@ -399,6 +552,7 @@ document.querySelector("#example")!.addEventListener("click", () => {
   drafts.clear();
   positions.clear();
   batch.replaceChildren();
+  queue.replaceChildren();
   batch.parentElement!.hidden = true;
   loadDocument("示例 · SKILL.md", example);
   input.focus();
@@ -471,10 +625,12 @@ async function importFile(files: FileList | null) {
       return;
     }
     const results: DocumentState[] = [];
+    const locations: (number | undefined)[] = [];
     const choices = incoming.length === 1 ? [] : incoming.map(({name,text},i) => {
       const result = parseSkillDocument((session.drafts.get(i) ?? text).replace(/\r\n?/g,"\n"));
       const state = !result.ok || missingFields(result.value.frontmatter).length ? "error"
         : suggestions(result.value.frontmatter).length ? "advice" : "valid";
+      locations.push(result.ok ? undefined : result.location?.line);
       results.push(state);
       return new Option((i+1) + " · " + (session.drafts.has(i) ? "未下载 · " : "") + stateLabels[state] + " · " + name, String(i));
     });
@@ -483,6 +639,8 @@ async function importFile(files: FileList | null) {
     positions.clear();
     docs = incoming;
     states = results;
+    problemLines = locations;
+    buildQueue();
     selected = session.selected;
     batch.replaceChildren(...choices);
     batch.parentElement!.hidden = !choices.length;
@@ -570,6 +728,17 @@ save.addEventListener("click", () => {
 });
 window.addEventListener("keydown", event => {
   if (event.isComposing || event.altKey) return;
+  if (event.key === "Escape" && !searchForm.hidden && (event.target === input || searchForm.contains(event.target as Node))) {
+    event.preventDefault();
+    returnToHit();
+    return;
+  }
+  if ((event.target === input || event.target === term) && (event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === "f") {
+    event.preventDefault();
+    if (searchForm.hidden) find.click();
+    else { term.focus(); term.select(); }
+    return;
+  }
   if (event.key === "Escape" && !lineForm.hidden) {
     event.preventDefault();
     closeJump();

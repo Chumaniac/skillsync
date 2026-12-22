@@ -60,6 +60,7 @@ SOFTWARE.
 <div class="batch" hidden>
 <label for="batch">切换文档</label>
 <select id="batch"></select>
+<div id="issue-queue" role="group" aria-label="待处理文件"></div>
 <div class="batch-actions"><span role="status" id="batch-summary"></span>
 <button type="button" class="secondary" id="next-draft" hidden>下一份未下载</button>
 <button type="button" class="secondary" id="prev-problem">上一份待处理</button>
@@ -73,8 +74,17 @@ SOFTWARE.
   <button type="button" id="to-start" aria-controls="source"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M12 20V9m-5 5 5-5 5 5"/></svg>开头</button>
   <button type="button" id="to-end" aria-controls="source"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14M12 4v11m-5-5 5 5 5-5"/></svg>末尾</button>
   <button type="button" id="go-line" aria-keyshortcuts="Control+G Meta+G" aria-controls="line-form" title="按行号定位 (Ctrl / ⌘ G)">跳行</button>
+  <button type="button" id="find" title="在文档中查找 (Ctrl / ⌘ F)" aria-controls="find-form" aria-expanded="false" aria-keyshortcuts="Control+f Meta+f"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg>查找</button>
   <span id="line-count"></span>
 </nav>
+<form id="find-form" role="search" hidden>
+  <input id="find-term" type="search" aria-label="在当前文档中查找" placeholder="查找原文" maxlength="160" autocomplete="off">
+  <output id="find-total" aria-live="polite"></output>
+  <button type="button" id="find-prev" title="上一个 (Shift + Enter)" aria-label="上一个匹配">↑</button>
+  <button type="submit" id="find-next" title="下一个 (Enter)" aria-label="下一个匹配">↓</button>
+  <button type="button" id="find-close" title="返回编辑 (Esc)" aria-label="关闭查找">×</button>
+  <button type="button" id="find-preview" hidden></button>
+</form>
 <form id="line-form" hidden novalidate>
   <label for="line-target">跳到第</label>
   <input id="line-target" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="line-feedback"> 行
@@ -83,6 +93,10 @@ SOFTWARE.
 </form>
 <textarea id="source" aria-describedby="limit" maxlength="24576" spellcheck="false"></textarea>
 <div class="editor-info"><span id="position"></span><span>Ctrl / ⌘ + Enter 检查</span></div>
+<div class="header-repair" hidden>
+  <button type="button" class="secondary" id="insert-header">插入空白名称与说明</button>
+  <button type="button" class="secondary" id="undo-header" hidden>撤销插入</button>
+</div>
 <div class="actions"><button id="check" aria-keyshortcuts="Control+Enter Meta+Enter"><svg aria-hidden="true" focusable="false" class="lucide lucide-play" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>检查文档</button><button id="save-file" class="secondary" aria-keyshortcuts="Control+s Meta+s" title="检查通过后下载 · Ctrl/⌘ + S" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>下载副本</button><button type="button" id="backup-draft" class="secondary" hidden>备份草稿</button><button id="example" class="secondary"><svg aria-hidden="true" focusable="false" class="lucide lucide-file-plus-2" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" ><path d="M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5.35" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M14 19h6" /><path d="M17 16v6" /></svg>载入示例</button></div><p id="limit" class="capacity">每份最多 24 KiB，最多 8 份，合计 96 KiB。检查目录权限请用桌面版。</p></section>
 <section class="result-panel" aria-live="polite" data-state="idle"><div class="panel-heading"><svg aria-hidden="true" focusable="false" class="lucide lucide-list-checks" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" ><path d="M13 5h8" /><path d="M13 12h8" /><path d="M13 19h8" /><path d="m3 17 2 2 4-4" /><path d="m3 7 2 2 4-4" /></svg><h2 id="result-heading" tabindex="-1" aria-keyshortcuts="Escape" aria-describedby="return-tip">检查结果</h2><span class="result-indicator" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10l4 4 8-8"/></svg></span></div><div class="verdict"><strong id="status"></strong><p id="message">待检查</p><p id="return-tip">在检查结果中按 Esc 返回编辑位置</p></div><button id="locate" type="button" aria-keyshortcuts="F8" title="F8" class="secondary" hidden>跳到出错位置</button><pre id="problem-line" hidden></pre><div id="suggestion" hidden>
   <h3>建议的技能名称</h3>

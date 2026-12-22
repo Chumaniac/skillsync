@@ -161,3 +161,65 @@ body :is(button,[role=button])[aria-busy=true] {cursor:progress}
 #line-target{width:6em;background:var(--surface);border:1px solid var(--control-line);border-radius:8px;font:14px var(--mono);padding:8px;color:var(--ink)}
 #line-target:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #line-form button{min-height:36px;padding:6px 10px}#line-feedback{color:var(--muted)}
+
+/* Keep diagnostics separate from the editable document, with links back to the source. */
+@media screen {
+  main#workspace { padding-block:clamp(20px,4vh,42px) }
+  #workspace .workspace-heading h1 { font-size:clamp(24px,2.3vw,32px) }
+  #workspace .columns { background:transparent; border:0; box-shadow:none; gap:20px; overflow:visible; align-items:start }
+  #workspace .columns :is(.editor-panel,.result-panel) { background:var(--surface); overflow:hidden; border:1px solid var(--line); border-radius:14px; box-shadow:0 3px 12px color-mix(in srgb,var(--ink) 4%,transparent) }
+  #workspace .editor-panel:focus-within { border-color:var(--accent) }
+  #workspace .panel-heading { background:var(--surface); min-height:54px; padding-inline:20px }
+  .editor-panel .doc-tools { background:var(--surface-2); padding-inline:14px; flex-wrap:wrap; gap:4px }
+  .editor-panel .doc-tools button { background:transparent; border-radius:6px; padding-inline:9px }
+  .editor-panel .doc-tools button:hover { background:var(--surface); color:var(--ink) }
+  #workspace .editor-panel :is(#source,textarea.diagnostic-measure) { font-size:15px; line-height:1.95; padding-block:22px }
+  #workspace .editor-panel #source { height:clamp(296px,39vh,600px) }
+  #workspace.expanded .editor-panel #source { height:64vh }
+  #workspace .result-panel[data-state=valid] .verdict { background:linear-gradient(105deg,color-mix(in srgb,var(--valid) 8%,var(--surface)),var(--surface)) }
+  #workspace .result-panel[data-state=error] .verdict { background:color-mix(in srgb,var(--error-ink) 6%,var(--surface)); margin-bottom:16px }
+  #fields { display:grid; gap:4px; padding:18px 22px; }
+  #fields .field-link { padding:6px 8px; background:var(--surface-2); border:1px solid transparent; width:100%; justify-content:space-between; font-weight:500; text-align:left; border-radius:7px; overflow-wrap:anywhere; color:var(--ink) }
+  #fields .field-link::after { content:"↖"; color:var(--muted); font-size:15px; flex:none }
+  #fields .field-link:is(:hover,:focus-visible) { border-color:var(--accent); color:var(--accent) }
+  #workspace #check, #workspace #open-file { border-radius:9px }
+  @media(max-width:800px) {
+    #workspace .columns { gap:14px }
+    #workspace .editor-panel :is(#source,textarea.diagnostic-measure) { font-size:16px }
+    #fields .field-link { min-height:44px }
+  }
+}
+
+@media screen {
+  #find-form:not([hidden]) { display:flex; gap:4px; align-items:center; flex-wrap:wrap; padding:6px 14px 10px; background:var(--surface-2); border-bottom:1px solid var(--line) }
+  #find-term { flex:auto; width:8em; max-width:330px; padding:9px 12px; color:var(--ink); background:var(--surface); border:1px solid var(--control-line); font:14px var(--font); border-radius:8px }
+  #find-total { margin-inline:6px; font:12px var(--mono); color:var(--muted) }
+  #find-form button { padding:5px; min-width:36px; min-height:36px; border:0; background:transparent; color:var(--ink); justify-content:center; font-size:17px }
+  #find-form button:hover:not(:disabled), #workspace #find[aria-expanded=true] { color:var(--ink); background:var(--surface); box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 10%,transparent) }
+  #find-form #find-preview:not([hidden]) { display:block; width:100%; text-align:start; padding:7px 12px; font:13px/1.5 var(--mono); white-space:pre; overflow:hidden; text-overflow:ellipsis; background:var(--surface); color:var(--muted) }
+  #find-preview mark { background:color-mix(in srgb,var(--accent) 20%,var(--surface)); color:var(--ink); font-weight:600; border-radius:3px }
+  #workspace #source::selection { background:color-mix(in srgb,var(--accent) 24%,transparent) }
+  @media(max-width:520px) {
+    #workspace .doc-tools { padding-inline:6px; gap:1px }
+    #workspace .doc-tools button { min-height:42px; padding-inline:6px; gap:4px }
+    #find-form:not([hidden]) { padding-inline:8px }
+    #find-term { flex-basis:100%; font-size:16px; max-width:none }
+    #find-total { margin-inline-end:auto }
+    #find-form button { min-height:44px; min-width:44px }
+  }
+}
+@media print { #find-form { display:none } }
+
+#issue-queue:not([hidden]) { grid-column:1/-1; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr)); gap:6px }
+#issue-queue button:not([hidden]) { min-width:0; min-height:46px; display:flex; justify-content:space-between; gap:8px; font:13px var(--mono); color:var(--ink); padding:8px 12px; background:var(--surface); border:1px solid var(--line); border-radius:8px }
+#issue-queue button:is(:hover,[aria-pressed=true]) { border-color:var(--accent); box-shadow:inset 3px 0 var(--accent) }
+#issue-queue span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#issue-queue small { flex:none; font-size:12px; color:var(--error-ink) }
+.header-repair:not([hidden]) { padding:8px 16px; background:var(--surface-2) }
+.header-repair button { min-height:44px; width:100% }
+@media(max-width:600px) {
+  #workspace .workspace-heading { gap:10px; margin-bottom:12px }
+  #workspace .batch { padding:10px }
+  #workspace .batch>label { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  #workspace .batch select { grid-column:1/-1 }
+}
