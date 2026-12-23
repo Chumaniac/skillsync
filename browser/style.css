@@ -287,3 +287,46 @@ body :is(button,[role=button])[aria-busy=true] {cursor:progress}
   margin-bottom:12px;
 }
 .example-actions button { min-height:44px }
+
+/* Document commands stay next to the live check state, including on phones. */
+#workspace .workspace-heading {padding-bottom:0;margin:0 0 18px}
+.document-commands {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.document-commands .example-actions {margin:0;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px}
+#workspace .example-actions button {font-size:13px;border:0;min-height:38px;padding:6px 12px;background:transparent;border-radius:6px}
+#workspace .example-actions button:hover,#workspace #empty-document {background:var(--hover);color:var(--accent)}
+#workspace #result-jump {color:var(--accent);background:var(--surface);border:1px solid var(--line);min-height:44px;font-size:13px}
+#workspace #result-jump[data-result=valid] {color:var(--valid)}
+#workspace #result-jump:is([data-result=error],[data-result=advice]) {color:var(--error-ink)}
+#result-jump:before {content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+#workspace .document-desk .columns {gap:14px}
+#workspace .editor-panel .panel-heading {background:var(--desk-bg);color:var(--desk-text)}
+#workspace .editor-panel .panel-heading :is(#filename,#expand,#draft-state) {color:inherit;background:transparent}
+#workspace .editor-panel .panel-heading #expand:hover {background:color-mix(in srgb,var(--desk-text) 10%,transparent)}
+#changes {border-block:1px solid var(--line)}
+#changes summary {line-height:44px;padding-inline:20px}
+.revision-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));font-size:13px}
+.revision-grid section {padding:14px;background:color-mix(in srgb,var(--error) 6%,var(--surface))}
+.revision-grid section+section {background:color-mix(in srgb,var(--valid) 8%,var(--surface))}
+.revision-grid h3 {margin:0;font-size:12px;color:var(--muted)}
+.revision-grid pre {font:13px/1.7 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;margin:6px 0 0}
+@media(max-width:800px) {
+  main#workspace {padding-block:14px}
+  #workspace .workspace-heading {margin-bottom:10px;gap:6px}
+  .workspace-heading > div {flex:1 1 140px}
+  .workspace-heading p {display:none}
+  #workspace #open-file {font-size:13px;padding:6px 10px}
+  .document-commands .example-actions {width:100%;gap:0}
+  #workspace .example-actions button {padding-inline:2px;flex:1;font-size:12px;min-height:42px}
+  #workspace #result-jump {width:100%;min-height:42px}
+  #workspace .batch[data-compact] .batch-actions {display:flex;grid-column:1/-1}
+  #workspace .batch[data-compact] .batch-actions :is(#next-draft,#prev-problem,#next-problem:disabled) {display:none}
+  #workspace .batch[data-compact] #batch-summary {flex:1 1 160px}
+  #workspace .editor-panel .actions {flex-wrap:wrap;padding:10px}
+  #workspace .editor-panel .actions button {padding-inline:9px}
+  .revision-grid {grid-template-columns:minmax(0,1fr)}
+  #workspace .columns .result-panel {margin-top:12px}
+}
+
+/* In Chromium, a collapsed details section left in the layout tree makes
+   selecting and replacing thousands of lines in a sibling textarea slow. */
+details:not([open])::details-content {display:none}

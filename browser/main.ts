@@ -182,11 +182,47 @@ undoHeader.onclick = () => {
   updateDrafts();
   input.focus();
 };
+const changeView = document.querySelector<HTMLDetailsElement>("#changes")!;
+const resultJump = document.querySelector<HTMLButtonElement>("#result-jump")!;
+// Show the changed range, with matching lines stripped from each end.
+// Read from the current document only, with no extra copy kept after closing.
+function paintChanges() {
+  const left = document.getElementById("base-text")!;
+  const right = document.getElementById("draft-text")!;
+  if (changeView.hidden || !changeView.open) {
+    left.textContent = right.textContent = "";
+    return;
+  }
+  const a = clean ? clean.split("\n") : [];
+  const b = input.value ? input.value.split("\n") : [];
+  let start = 0, tail = 0;
+  const n = Math.min(a.length, b.length);
+  while (start < n && a[start] === b[start]) start++;
+  while (start + tail < n && a[a.length-1-tail] === b[b.length-1-tail]) tail++;
+  // A document of mostly newlines can contain 24,576 lines. Bound the rendered preview.
+  const excerpt = (lines:string[]) => {
+    const end = lines.length-tail;
+    if (end === start) return "（无对应行）";
+    const count = Math.min(120, end-start);
+    const rows = lines.slice(start, start+count)
+      .map((text, i) => (start+i+1) + "  " + (text || "（空行）"));
+    if (start+count < end) rows.push("… 还有 " + (end-start-count) + " 行未展示");
+    return rows.join("\n");
+  };
+  left.textContent = excerpt(a);
+  right.textContent = excerpt(b);
+}
+changeView.addEventListener("toggle", paintChanges);
+resultJump.addEventListener("click", () => panel.dataset.state === "idle" ? inspect() : focusResult());
 function updateDrafts() {
+  changeView.hidden = input.value === clean;
+  resultJump.dataset.result = panel.dataset.advice === "true" ? "advice" : panel.dataset.state;
+  resultJump.textContent = panel.dataset.state === "idle" ? "检查当前文档 →" : status.textContent + " ↓";
+  paintChanges();
   const showIssue = panel.dataset.state === "error";
   lineError.parentElement!.hidden = !showIssue;
   lineError.textContent = showIssue ? message.textContent : "";
-  addHeader.hidden = panel.dataset.state !== "error" || /^\s*---/.test(input.value) || tooLarge(header + input.value);
+  addHeader.hidden = (panel.dataset.state !== "error" && !!input.value) || /^\s*---/.test(input.value) || tooLarge(header + input.value);
   undoHeader.hidden = previousText === undefined;
   addHeader.parentElement!.hidden = addHeader.hidden && undoHeader.hidden;
   countLines();
@@ -427,7 +463,10 @@ input.addEventListener("beforeinput", event => {
   if (event.cancelable && event.inputType.startsWith("insert")) checkInsertion(event, event.data);
 });
 function clear() {
-  if (panel.dataset.state === "idle") return;
+  if (panel.dataset.state === "idle") {
+    message.textContent = input.value ? "内容已修改，请重新检查后再下载。" : "粘贴技能说明，或从空白模板开始。";
+    return;
+  }
   setState("idle");
   resetLocation();
   status.textContent = "待检查";
@@ -558,13 +597,14 @@ function cancelRead() {
   notice.textContent = '已取消读取，当前文档和修改已保留。';
 }
 stopRead.addEventListener('click', cancelRead);
-function loadDocument(name:string, text:string) {
+function loadDocument(name:string, text:string, blank = false) {
   endFind();
   term.value = "";
   lineForm.hidden = true;
   importing?.abort();
   setExpanded(false);
   previousText = undefined;
+  changeView.open = false;
   filename.textContent = name;
   checked = undefined;
   forgetFix();
@@ -577,7 +617,13 @@ function loadDocument(name:string, text:string) {
   input.setSelectionRange(0, 0);
   showPosition();
   notice.textContent = "";
-  check();
+  if (blank) {
+    setState("idle");
+    resetLocation();
+    fields.replaceChildren();
+    status.textContent = "待检查";
+    message.textContent = "粘贴技能说明，或从空白模板开始。";
+  } else check();
   updateDrafts();
 }
 loadDocument("示例 · SKILL.md", example);
@@ -613,10 +659,13 @@ function loadExample(name: string, text: string, showResult = false) {
   queue.replaceChildren();
   compactQueue(false);
   batch.parentElement!.hidden = true;
-  loadDocument(name, text);
+  loadDocument(name, text, !text);
   if (showResult) focusResult();
   else input.focus();
 }
+document.querySelector("#empty-document")!.addEventListener("click", () => {
+  loadExample("新建 · SKILL.md", "");
+});
 document.querySelector("#example")!.addEventListener("click", () => loadExample("示例 · SKILL.md", example));
 document.querySelector("#example-repair")!.addEventListener("click", () => {
   loadExample("命名示例 · SKILL.md", example.replace("inventory-check", "Inventory_Check"), true);
