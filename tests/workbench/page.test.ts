@@ -13,6 +13,8 @@ class Element {
   focused = false;
   setAttribute(name: string, value: string) { this.attributes.set(name,value); }
   focus() { this.focused = true; }
+  selected = false;
+  select() { this.selected = true; }
   events=new Map<string,()=>void>();
   addEventListener(name:string,handler:()=>void) {this.events.set(name,handler);}
   replaceWith(element: Element) { Object.assign(this, element); }
@@ -69,6 +71,27 @@ async function page(failure?: "network" | "invalid-json" | "expired-session", de
 }
 
 describe("workbench interactions", () => {
+  it("keeps four distinct checked paths in memory and refills without reusing a report or sending a request", async () => {
+    const ui = await page();
+    for (const name of ["a", "b", "c", "d", "e", "c"]) {
+      ui.get("root").value = "/synthetic/" + name;
+      await ui.click("verify");
+    }
+    const choices = ui.get("path-list").children;
+    expect(choices.map(button => button.textContent)).toEqual(["synthetic/c", "synthetic/e", "synthetic/d", "synthetic/b"]);
+    expect(ui.get("task-jump").hidden).toBe(false);
+    const actions = [...ui.actions];
+    await choices[1].onclick?.();
+    expect(ui.get("root").value).toBe("/synthetic/e");
+    expect(ui.get("root").selected).toBe(true);
+    expect(ui.get("result").hidden).toBe(true);
+    expect(ui.get("task-jump").hidden).toBe(true);
+    expect(ui.actions).toEqual(actions);
+    await ui.click("forget-paths");
+    expect(ui.get("path-list").children).toHaveLength(0);
+    expect(ui.get("recent-paths").hidden).toBe(true);
+    expect(ui.get("root").value).toBe("/synthetic/e");
+  });
   it("restores the selected task from browser history without rerunning verification", async () => {
     const ui = await page();
     await ui.click("nav-batch");
