@@ -206,7 +206,7 @@ button.primary,#choose,#choose-contract {
 :is(#load-example,.task-nav button):not(:disabled):hover { background-color: rgb(128 128 128 / .12); }
 @media (prefers-reduced-motion:no-preference) {
   @keyframes enter-content { from { opacity: .45; translate: 0 4px; } }
-  :is(#task-single,#task-history,#task-batch,#result,#fix,details[open] > p):not([hidden]) { animation: enter-content 180ms ease-out; }
+  :is(#result,#fix,details[open] > p):not([hidden]) { animation: enter-content 180ms ease-out; }
 }
 @media (prefers-reduced-motion:reduce) {
   :is(button, [role=button], .button, .action) { transition: none; }
@@ -287,7 +287,7 @@ body :is(button,[role=button])[aria-busy=true] {cursor:progress}
   scale:.98; transition-duration:75ms;
  }
  @keyframes reveal-surface {from{opacity:.5;translate:0 5px}}
- body :is(#task-single,#task-batch,#task-history,#result,#fix,#batch-recovery,details[open]):not([hidden]) {animation:reveal-surface 200ms cubic-bezier(.18,.78,.25,1)}
+ body :is(#result,#fix,#batch-recovery,details[open]):not([hidden]) {animation:reveal-surface 200ms cubic-bezier(.18,.78,.25,1)}
 }
 @media (prefers-reduced-motion:reduce) {
  body :is(button, [role=button], .primary,#load-example,#plan,#apply) {transition:none}

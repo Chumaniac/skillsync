@@ -6,7 +6,7 @@
   "port": 19002,
   "smokePort": 19012,
   "mode": "process",
-  "readySelector": "main",
+  "readySelector": "#root:enabled",
   "closeGuardSelector": "#verify:disabled",
   "launch": {
     "executable": "{{NODE}}",
