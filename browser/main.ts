@@ -219,7 +219,6 @@ function updateDrafts() {
 }
 let checked: string | undefined;
 const suggestion = document.getElementById("suggestion")!;
-const tryFix = document.getElementById("try-fix")!;
 const applyName = document.getElementById("apply-name")!;
 const undoName = document.getElementById("undo-name")!;
 let beforeName: string | undefined;
@@ -229,7 +228,6 @@ function forgetFix() {
   undoName.hidden = true;
   applyName.onclick = null;
   suggestion.hidden = true;
-  tryFix.hidden = true;
 }
 
 function suggestName(text: string, header: string, name: string) {
@@ -493,7 +491,6 @@ function check() {
       if (nameIssue(name)) suggestName(text, text.slice(0,parsed.value.sourceRange.end), name);
     } else {
       message.textContent = "名称和用途已填写。未运行技能脚本。";
-      tryFix.hidden = docs.length !== 0 || text !== example;
     }
   }
   const values = Object.entries(frontmatter).flatMap(([key,value]) => typeof value === "string" ? [[key,value]] : []);
@@ -603,8 +600,9 @@ document.querySelector("#check")!.addEventListener("click", inspect);
 function canReplace() {
   return !drafts.size || window.confirm("仍有 "+drafts.size+" 份修改尚未下载。放弃这些修改并继续吗？");
 }
-document.querySelector("#example")!.addEventListener("click", () => {
+function loadExample(name: string, text: string, showResult = false) {
   if (!canReplace()) return;
+  importing?.abort();
   docs = [];
   states = [];
   track.replaceChildren();
@@ -615,14 +613,14 @@ document.querySelector("#example")!.addEventListener("click", () => {
   queue.replaceChildren();
   compactQueue(false);
   batch.parentElement!.hidden = true;
-  loadDocument("示例 · SKILL.md", example);
-  input.focus();
+  loadDocument(name, text);
+  if (showResult) focusResult();
+  else input.focus();
+}
+document.querySelector("#example")!.addEventListener("click", () => loadExample("示例 · SKILL.md", example));
+document.querySelector("#example-repair")!.addEventListener("click", () => {
+  loadExample("命名示例 · SKILL.md", example.replace("inventory-check", "Inventory_Check"), true);
 });
-tryFix.onclick = () => {
-  if (docs.length || input.value !== example) return;
-  loadDocument("命名示例 · SKILL.md", example.replace("inventory-check", "Inventory_Check"));
-  focusResult();
-};
 function selectDocument(index: number) {
   const doc = docs[index];
   if (!doc || selected === index) return;

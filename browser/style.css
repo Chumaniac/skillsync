@@ -279,3 +279,11 @@ body :is(button,[role=button])[aria-busy=true] {cursor:progress}
   font:700 11px/11px system-ui;text-align:center
 }
 #workspace #batch-track [data-state=error]::after { color:var(--error-ink) }
+
+.example-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:12px;
+}
+.example-actions button { min-height:44px }
