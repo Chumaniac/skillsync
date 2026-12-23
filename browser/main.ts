@@ -254,6 +254,8 @@ function updateDrafts() {
   }
 }
 let checked: string | undefined;
+const fillField = document.querySelector<HTMLFormElement>("#fill-field")!;
+const missingValue = document.querySelector<HTMLInputElement>("#missing-value")!;
 const suggestion = document.getElementById("suggestion")!;
 const applyName = document.getElementById("apply-name")!;
 const undoName = document.getElementById("undo-name")!;
@@ -302,6 +304,9 @@ function setState(value: string) {
   save.disabled = value !== "valid";
 }
 function resetLocation() {
+  fillField.hidden = true;
+  fillField.onsubmit = null;
+  missingValue.value = "";
   forgetFix();
   problemLine.hidden = true;
   problemLine.textContent = "";
@@ -512,6 +517,36 @@ function check() {
     const offset = existing ? existing.index + existing[0].length
       : Object.hasOwn(frontmatter, key) ? header.indexOf("\n") + 1 : header.lastIndexOf("---");
     errorLocation = documentLocation(text, offset);
+    // Only insert absent keys, leaving quoted, nested or commented fields to the editor.
+    if (!existing && !Object.hasOwn(frontmatter, key) && offset >= 4 && text[offset - 1] === "\n") {
+      fillField.hidden = false;
+      fillField.querySelector("label")!.textContent = key === "name" ? "补充技能名称" : "补充用途说明";
+      missingValue.placeholder = key === "name" ? "例如 inventory-check" : "例如 按订单核对到货数量";
+      const feedback = fillField.querySelector("span")!;
+      feedback.textContent = "";
+      fillField.onsubmit = (event) => {
+        event.preventDefault();
+        const value = missingValue.value.trim();
+        if (!value || importing || input.value !== text) {
+          feedback.textContent = "请填写内容，并确认当前文档没有改动。";
+          return;
+        }
+        const line = key + ": " + JSON.stringify(value) + "\n";
+        const next = text.slice(0,offset) + line + text.slice(offset);
+        if (tooLarge(editedMarkdown(original,next))) {
+          feedback.textContent = "文件超过 24 KiB，请先精简。";
+          return;
+        }
+        const parsedNext = parseSkillDocument(next);
+        if (!parsedNext.ok || parsedNext.value.frontmatter[key] !== value || parsedNext.value.body !== body) {
+          feedback.textContent = "无法安全写入，请在左侧手动填写。";
+          return;
+        }
+        input.setRangeText(line,offset,offset,"select");
+        input.dispatchEvent(new Event("input",{bubbles:true}));
+        inspect();
+      };
+    }
     const names = missing.map(field => field === "name" ? "技能名称" : "用途说明");
     status.textContent = "请补全" + names.join("和");
     message.textContent = key === "name"
@@ -710,7 +745,7 @@ function goToProblem(direction: 1 | -1) {
 prevButton.addEventListener("click", () => goToProblem(-1));
 nextButton.addEventListener("click", () => goToProblem(1));
 
-async function importFile(files: FileList | null) {
+async function importFile(files: FileList | File[] | null, demo = false) {
   if (!files?.length || open.disabled) return;
   open.disabled = true;
   open.setAttribute('aria-busy', 'true');
@@ -757,7 +792,7 @@ async function importFile(files: FileList | null) {
     batch.parentElement!.hidden = !choices.length;
     batch.selectedIndex = selected;
     loadDocument(docs[selected]!.name, docs[selected]!.text);
-    notice.textContent = /\.json$/i.test(first.name) ? "已恢复 "+docs.length+" 份文档。修改仍需单独下载。" : "已检查所选文件，原件未修改。";
+    notice.textContent = demo ? "示例文件 · 点选待处理项，修正名称并补充用途。均在本机检查。" : /\.json$/i.test(first.name) ? "已恢复 "+docs.length+" 份文档。修改仍需单独下载。" : "已检查所选文件，原件未修改。";
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") return;
     notice.textContent = (error instanceof Error ? error.message : "文件读取失败。") + " 当前文档已保留。";
@@ -924,3 +959,15 @@ themeToggle.addEventListener("click", () => {
 });
 darkQuery.addEventListener("change", paintTheme);
 paintTheme();
+
+
+// Use the regular import path so validation, draft protection and exports are identical.
+function checkExamples() {
+  void importFile([
+    new File([example.replace("inventory-check", "Inventory_Check")], "inventory.md"),
+    new File(["---\nname: order-summary\n---\n\n按门店统计每周的到货数量。"], "orders.md"),
+    new File(["---\nname: stock-alert\ndescription: 列出低于安全库存的商品。\n---\n\n读取库存表，逐项对照补货线。"], "alerts.md"),
+  ], true);
+}
+document.querySelector("#example-batch")!.addEventListener("click", checkExamples);
+if (new URLSearchParams(location.search).get("case") === "batch") checkExamples();

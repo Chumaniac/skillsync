@@ -61,6 +61,7 @@ SOFTWARE.
   <button type="button" id="empty-document" class="secondary">＋ 新建文档</button>
   <button type="button" id="example" class="secondary">打开正常示例</button>
   <button type="button" id="example-repair" class="secondary">体验名称修正</button>
+  <button type="button" id="example-batch" class="secondary">试查三份文件</button>
 </div>
 <button type="button" id="result-jump" aria-controls="result-heading"></button>
 </div>
@@ -122,6 +123,12 @@ SOFTWARE.
   <button type="button" id="apply-name">采用建议并复查</button>
 </div>
 <button id="undo-name" type="button" class="secondary" hidden>撤销名称修改</button>
+<form id="fill-field" hidden>
+  <label for="missing-value"></label>
+  <input type="text" id="missing-value" required autocomplete="off" maxlength="1024">
+  <button type="submit">写入并复查</button>
+  <span role="status"></span>
+</form>
 <dl id="fields"></dl>
 <details class="format-guide"><summary>文件开头怎么写？</summary><p>在两行 <code>---</code> 之间写名称和用途。保留英文键名和冒号，冒号后留一个空格。</p><pre>---
 name: inventory-check

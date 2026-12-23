@@ -330,3 +330,9 @@ body :is(button,[role=button])[aria-busy=true] {cursor:progress}
 /* In Chromium, a collapsed details section left in the layout tree makes
    selecting and replacing thousands of lines in a sibling textarea slow. */
 details:not([open])::details-content {display:none}
+
+#fill-field:not([hidden]) {display:grid;gap:10px;margin:16px 20px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);font-size:14px}
+#fill-field label {font-weight:600}
+#missing-value {background:var(--surface);font:inherit;color:inherit;min-height:42px;min-width:0;padding:8px 10px;border:1px solid var(--control-line);border-radius:8px}
+#fill-field span:empty {display:none}
+@media(max-width:600px){.document-commands .example-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#workspace #example{margin:0}#missing-value{font-size:16px}}
