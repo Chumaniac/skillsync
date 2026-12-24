@@ -239,9 +239,9 @@ main>section,#task-single,.check-side,.check-tools { grid-column:1;grid-row:auto
 .history-comparison-counts dd,#summary-counts li{font-variant-numeric:tabular-nums}
 .history-comparison-counts dd {margin:0;font-size:23px;font-weight:650;color:var(--accent)}
 .history-filters{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
-.history-filters button {font-size:13px;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:7px 12px;border-radius:9px;min-height:40px}
-.history-filters button[aria-pressed=true]{color:var(--accent-deep);background:var(--accent-soft);border-color:var(--accent)}
-.history-find {display:block;width:100%;margin:0 0 12px}
+.history-added {font-size:13px;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:7px 12px;border-radius:9px;min-height:40px}
+.history-added[aria-pressed=true]{color:var(--accent-deep);background:var(--accent-soft);border-color:var(--accent)}
+.history-find {flex:1 1 180px;min-width:0;margin:0}
 .history-items {list-style:none;padding:0;max-height:20rem;overflow:auto;overscroll-behavior:contain}
 .history-items li:not([hidden]) {display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .history-items code {overflow-wrap:anywhere;white-space:normal}
@@ -617,41 +617,42 @@ function renderHistoryComparison(data,before,after){
  const result=$('history-compare-result'),summary=document.createElement('dl');summary.className='history-comparison-counts';
  for(const key of keys){const row=document.createElement('div'),name=document.createElement('dt'),value=document.createElement('dd');name.textContent=historyChangeLabels[key];value.textContent=String(data.counts[key]);row.append(name,value);summary.append(row);}result.append(summary);
  if(data.details.length){
-   const filter=document.createElement('div'),list=document.createElement('ul'),notice=document.createElement('p');
-   const term=document.createElement('input');
+   const filter=document.createElement('button'),list=document.createElement('ul'),notice=document.createElement('p');
+   const term=document.createElement('input'),kind=document.createElement('select');
    term.type='search';term.maxLength=128;term.className='history-find';
    term.placeholder='查找问题编号';term.setAttribute('aria-label','在对比明细中查找问题编号');
+   kind.setAttribute('aria-label','按变化类型筛选明细');
+   for(const key of ['',...new Set(['added',...data.details.map(item=>item.change)])]){
+     const option=document.createElement('option');
+     option.value=key;option.textContent=key?historyChangeLabels[key]:'全部变化';
+     kind.append(option);
+   }
+   const tools=document.createElement('div'),head=document.createElement('div');
+   tools.className='history-filters';tools.append(term,kind);head.append(summary,tools,notice);
    list.className='history-items';
-   filter.className='history-filters';filter.setAttribute('role','group');filter.setAttribute('aria-label','按变化类型筛选明细');
    const rows=data.details.map(item=>{
      const row=document.createElement('li'),code=document.createElement('code'),text=document.createElement('span');
      code.textContent=item.code;text.textContent=historyChangeLabels[item.change]+' · '+item.count;
      row.append(code,text);list.append(row);return row;
    });
-   let active='';
+   filter.type='button';filter.textContent='只看新增';filter.className='history-added';
    notice.setAttribute('role','status');
    function filterDetails(){
      const query=term.value.trim().toLowerCase();
      let visible=0;
      rows.forEach((row,i)=>{
        const item=data.details[i];
-       row.hidden=Boolean((active&&item.change!==active)||!item.code.toLowerCase().includes(query));
+       row.hidden=Boolean((kind.value&&item.change!==kind.value)||!item.code.toLowerCase().includes(query));
        if(!row.hidden)visible++;
      });
-     for(const button of filter.children)button.setAttribute('aria-pressed',String(button.dataset.kind===active));
+     filter.setAttribute('aria-pressed',String(kind.value==='added'));
      list.scrollTop=0;
      notice.textContent=visible?'显示 '+visible+' / '+rows.length+' 类明细，导出仍包含全部统计。':
        data.detailsTruncated?'已载入的明细中没有匹配项，请核对完整记录。':'没有匹配项，换个编号或筛选条件。';
    }
-   for(const kind of ['',...new Set(['added',...data.details.map(item=>item.change)])]){
-     const button=document.createElement('button');
-     button.type='button';button.dataset.kind=kind;
-     button.textContent=kind==='added'?'只看新增':kind?historyChangeLabels[kind]:'全部';
-     button.onclick=()=>{active=active===kind?'':kind;filterDetails();};
-     filter.append(button);
-   }
-   term.oninput=filterDetails;
-   result.append(filter,term,notice,list);
+   filter.onclick=()=>{kind.value=kind.value==='added'?'':'added';filterDetails();};
+   term.oninput=kind.onchange=filterDetails;
+   result.replaceChildren(head,filter,list);
    filterDetails();
  }
  if(data.detailsTruncated){const note=document.createElement('p');note.textContent='显示 '+data.details.length+'/'+data.detailsTotal+' 类明细，汇总仍覆盖已接受的完整范围。';result.append(note);}
