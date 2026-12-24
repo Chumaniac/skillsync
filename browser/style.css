@@ -353,3 +353,22 @@ details:not([open])::details-content {display:none}
 #read-body .heading {margin-top:14px;font-size:19px;font-weight:700}
 #read-body button:is(:hover,:focus-visible) {background:var(--hover);box-shadow:inset 3px 0 var(--accent)}
 
+
+#resume-bar:not([hidden]) { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:12px 14px; margin:12px 0; border:1px solid var(--line); border-left:3px solid var(--accent); background:var(--surface); border-radius:9px }
+#resume-bar div { margin-right:auto; flex:1 1 260px }
+#resume-bar small { display:block; color:var(--muted); font-size:12px; margin-top:2px }
+#resume-bar button { padding-inline:12px }
+#resume-forget { border-color:transparent; color:var(--muted) }
+@media(max-width:580px) { #resume-bar div { flex-basis:100% } #resume-bar button { min-height:44px; flex:auto; justify-content:center; padding-inline:7px } }
+
+#toggle-examples {display:none}
+@media(max-width:800px) {
+  .document-commands[data-file] #toggle-examples {display:flex;min-height:44px}
+  .document-commands[data-file] #toggle-examples[aria-expanded=false]+.example-actions {display:none}
+  .document-commands[data-file] .example-actions {order:3}
+  .document-commands[data-file] #result-jump {width:auto;flex:1 1 140px;margin:0}
+  #resume-bar:not([hidden]) {padding:9px; gap:5px; margin:8px 0}
+  #resume-bar div {font-size:13px}
+  #resume-bar button {font-size:12px}
+  #resume-bar button#resume-forget:hover {color:var(--on-accent)}
+}

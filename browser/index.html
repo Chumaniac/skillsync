@@ -57,7 +57,8 @@ SOFTWARE.
 <input type="file" id="picker" multiple accept=".md,text/markdown,.json,application/json" hidden></div>
 <p id="page-error" class="page-error" role="alert" hidden>页面出错了，刷新后再试。</p>
 <div class="document-commands">
-<div class="example-actions" role="group" aria-label="试用示例">
+<button type="button" id="toggle-examples" class="secondary" aria-expanded="false" aria-controls="example-actions">新建与示例</button>
+<div class="example-actions" id="example-actions" role="group" aria-label="试用示例">
   <button type="button" id="empty-document" class="secondary">＋ 新建文档</button>
   <button type="button" id="example" class="secondary">打开正常示例</button>
   <button type="button" id="example-repair" class="secondary">体验名称修正</button>
@@ -65,6 +66,13 @@ SOFTWARE.
 </div>
 <button type="button" id="result-jump" aria-controls="result-heading"></button>
 </div>
+<section id="resume-bar" aria-label="暂存工作进度" hidden>
+  <div><strong id="resume-title">继续上次编辑</strong>
+  <small>含原文和修改，仅存此标签页。换设备请下载草稿备份。</small></div>
+  <button class="secondary" id="resume-save" type="button">暂存进度</button>
+  <button id="resume-open" type="button" hidden>恢复暂存</button>
+  <button class="secondary" id="resume-forget" type="button" hidden>清除暂存</button>
+</section>
 <p id="notice" role="status"></p>
 <div class="document-desk"><div class="batch" hidden>
 <label for="batch">切换文档</label>
