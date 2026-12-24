@@ -367,6 +367,54 @@ function selectRange(start: number, end: number, keepSearch = false) {
   input.scrollTop = Math.max(0, measure.scrollHeight - input.clientHeight / 2);
   measure.remove();
 }
+const reader = document.querySelector<HTMLDialogElement>("#read-view")!;
+const reading = document.querySelector<HTMLElement>("#read-body")!;
+document.querySelector("#read-close")!.addEventListener("click", () => reader.close());
+reader.addEventListener("close", () => reading.replaceChildren());
+document.querySelector("#read-doc")!.addEventListener("click", () => {
+  const text = input.value;
+  const rows = text.split("\n");
+  // Leave HTML inert and cap the preview at 320 nonempty rows.
+  const blocks = document.createDocumentFragment();
+  let offset = 0, fence = "", header = rows[0]?.trim() === "---", count = 0;
+  for (const [index, row] of rows.entries()) {
+    const start = offset;
+    offset += row.length + 1;
+    const raw = row.trim();
+    const meta = header;
+    if (header && index > 0 && raw === "---") header = false;
+    const delimiter = /^(\x60{3,}|~{3,})/.exec(raw)?.[1];
+    const code = !!fence || !!delimiter;
+    if (!meta && delimiter) {
+      if (!fence) fence = delimiter;
+      else if (raw === delimiter && delimiter.startsWith(fence)) fence = "";
+    }
+    if (!raw || (meta && raw === "---") || (!meta && delimiter)) continue;
+    const heading = !code && !meta && /^#{1,6}\s+/.exec(raw);
+    const tail = ++count === 320;
+    const item = document.createElement("button");
+    const num = document.createElement("small");
+    const body = document.createElement("span");
+    item.type = "button";
+    item.className = tail ? "read-tail" : meta ? "meta" : code ? "code" : heading ? "heading" : "";
+    num.textContent = String(index + 1);
+    body.textContent = tail ? "继续在编辑器中查看剩余内容 →" : code ? row :
+      heading ? raw.slice(heading[0].length) : raw.replace(/^[-*+]\s+/, "•  ");
+    item.append(num, body);
+    item.addEventListener("click", () => {
+      reader.close();
+      if (input.value !== text) return;
+      input.focus();
+      selectRange(start, start + row.length);
+    });
+    blocks.append(item);
+    if (tail) break;
+  }
+  reading.replaceChildren(blocks);
+  if (!count) reading.textContent = "文档还是空的。返回编辑，写下技能名称、用途和操作说明。";
+  reader.showModal();
+  reading.scrollTop = 0;
+});
 const find = document.querySelector<HTMLButtonElement>("#find")!;
 const searchForm = document.querySelector<HTMLFormElement>("#find-form")!;
 const term = document.querySelector<HTMLInputElement>("#find-term")!;
@@ -873,7 +921,7 @@ save.addEventListener("click", () => {
   notice.textContent = "正在下载 "+copy+" 副本，原文件未修改。";
 });
 window.addEventListener("keydown", event => {
-  if (event.isComposing || event.altKey) return;
+  if (reader.open || event.isComposing || event.altKey) return;
   if (event.key === "Escape" && !searchForm.hidden && (event.target === input || searchForm.contains(event.target as Node))) {
     event.preventDefault();
     returnToHit();
