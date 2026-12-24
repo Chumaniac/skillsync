@@ -236,7 +236,16 @@ main>section,#task-single,.check-side,.check-tools { grid-column:1;grid-row:auto
 #result:not([hidden]) {grid-row:2;background:var(--bg);padding:24px;border-radius:14px;scroll-margin-top:24px}
 #fix:not([hidden]) {grid-row:3}
 #result-title,#history-title,#batch-title {font-size:21px}
-.history-comparison-counts li,#summary-counts li{font-variant-numeric:tabular-nums}
+.history-comparison-counts dd,#summary-counts li{font-variant-numeric:tabular-nums}
+.history-comparison-counts dd {margin:0;font-size:23px;font-weight:650;color:var(--accent)}
+.history-filters{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.history-added {font-size:13px;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:7px 12px;border-radius:9px;min-height:40px}
+.history-added[aria-pressed=true]{color:var(--accent-deep);background:var(--accent-soft);border-color:var(--accent)}
+.history-find {flex:1 1 180px;min-width:0;margin:0}
+.history-items {list-style:none;padding:0;max-height:20rem;overflow:auto;overscroll-behavior:contain}
+.history-items li:not([hidden]) {display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.history-items code {overflow-wrap:anywhere;white-space:normal}
+.history-items span {color:var(--muted);font-variant-numeric:tabular-nums}
 #history-list button,#task-batch button,.check-tools button{border-radius:10px;min-height:40px}
 @media(min-width:900px) {
  .workspace-shell{display:grid;grid-template-columns:clamp(226px,21vw,308px) minmax(0,1fr);min-height:100vh}
@@ -609,22 +618,42 @@ function renderHistoryComparison(data,before,after){
  for(const key of keys){const row=document.createElement('div'),name=document.createElement('dt'),value=document.createElement('dd');name.textContent=historyChangeLabels[key];value.textContent=String(data.counts[key]);row.append(name,value);summary.append(row);}result.append(summary);
  if(data.details.length){
    const filter=document.createElement('button'),list=document.createElement('ul'),notice=document.createElement('p');
+   const term=document.createElement('input'),kind=document.createElement('select');
+   term.type='search';term.maxLength=128;term.className='history-find';
+   term.placeholder='查找问题编号';term.setAttribute('aria-label','在对比明细中查找问题编号');
+   kind.setAttribute('aria-label','按变化类型筛选明细');
+   for(const key of ['',...new Set(['added',...data.details.map(item=>item.change)])]){
+     const option=document.createElement('option');
+     option.value=key;option.textContent=key?historyChangeLabels[key]:'全部变化';
+     kind.append(option);
+   }
+   const tools=document.createElement('div'),head=document.createElement('div');
+   tools.className='history-filters';tools.append(term,kind);head.append(summary,tools,notice);
+   list.className='history-items';
    const rows=data.details.map(item=>{
      const row=document.createElement('li'),code=document.createElement('code'),text=document.createElement('span');
-     code.textContent=item.code;text.textContent=' · '+historyChangeLabels[item.change]+' · '+item.count;
+     code.textContent=item.code;text.textContent=historyChangeLabels[item.change]+' · '+item.count;
      row.append(code,text);list.append(row);return row;
    });
-   let addedOnly=false;
-   filter.type='button';filter.textContent='只看新增';filter.setAttribute('aria-pressed','false');
+   filter.type='button';filter.textContent='只看新增';filter.className='history-added';
    notice.setAttribute('role','status');
-   filter.onclick=()=>{
-     addedOnly=!addedOnly;
-     filter.setAttribute('aria-pressed',String(addedOnly));
+   function filterDetails(){
+     const query=term.value.trim().toLowerCase();
      let visible=0;
-     rows.forEach((row,i)=>{row.hidden=addedOnly&&data.details[i].change!=='added';if(!row.hidden)visible++});
-     notice.textContent=addedOnly?(visible?'已列出 '+visible+' 类新增问题，导出仍包含全部统计。':data.detailsTruncated?'当前明细中没有新增项，请核对完整记录。':'没有新增问题。'):'';
-   };
-   result.append(filter,list,notice);
+     rows.forEach((row,i)=>{
+       const item=data.details[i];
+       row.hidden=Boolean((kind.value&&item.change!==kind.value)||!item.code.toLowerCase().includes(query));
+       if(!row.hidden)visible++;
+     });
+     filter.setAttribute('aria-pressed',String(kind.value==='added'));
+     list.scrollTop=0;
+     notice.textContent=visible?'显示 '+visible+' / '+rows.length+' 类明细，导出仍包含全部统计。':
+       data.detailsTruncated?'已载入的明细中没有匹配项，请核对完整记录。':'没有匹配项，换个编号或筛选条件。';
+   }
+   filter.onclick=()=>{kind.value=kind.value==='added'?'':'added';filterDetails();};
+   term.oninput=kind.onchange=filterDetails;
+   result.replaceChildren(head,filter,list);
+   filterDetails();
  }
  if(data.detailsTruncated){const note=document.createElement('p');note.textContent='显示 '+data.details.length+'/'+data.detailsTotal+' 类明细，汇总仍覆盖已接受的完整范围。';result.append(note);}
  const stamp=time=>new Date(time).toLocaleString('zh-CN',{hour12:false});
