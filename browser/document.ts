@@ -102,7 +102,10 @@ function validateBackup(value: unknown) {
     if (!file || typeof file !== "object") throw invalid();
     const {name,text,draft} = file as Record<string,unknown>;
     if (typeof name !== "string" || !/\.md$/i.test(name) || name.length > 255 || /[\\/]/.test(name) ||
-        Array.from(name).some(char=>char.charCodeAt(0)<32) || typeof text !== "string" || !text.trim() || text.includes("\0")) throw invalid();
+        Array.from(name).some(char=>char.charCodeAt(0)<32) || typeof text !== "string" ||
+        // A new document has no original. A nonempty single draft is still recoverable.
+        (!text.trim() && !(files.length === 1 && text === "" && typeof draft === "string" && draft.length > 0)) ||
+        text.includes("\0")) throw invalid();
     const size = encoder.encode(text).length;
     total += size;
     if (size > byteLimit || total > 96 * 1024) throw invalid();

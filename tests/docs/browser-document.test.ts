@@ -104,3 +104,11 @@ it("validates an entire backup before replacing the current batch",async()=>{
   await expect(readBackup({name:"bad.json",size:3000000,arrayBuffer})).rejects.toThrow();
   expect(arrayBuffer).not.toHaveBeenCalled();
 });
+
+it("restores a new document whose original editor was blank",async()=>{
+  const {readBackup,writeBackup}=await import("../../browser/document");
+  const docs=[{name:"SKILL.md",text:""}], drafts=new Map([[0,"# 新技能"]]);
+  const file=new File([writeBackup(docs,drafts,0)],"backup.json");
+  expect(await readBackup(file)).toEqual({docs,drafts,selected:0});
+  expect(()=>writeBackup(docs,new Map(),0)).toThrow();
+});

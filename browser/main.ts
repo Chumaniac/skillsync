@@ -90,6 +90,13 @@ let previousText: string | undefined;
 let problemLines: (number | undefined)[] = [];
 const queueToggle = document.querySelector<HTMLButtonElement>("#show-queue")!;
 const narrowQueue = window.matchMedia("(max-width: 800px)");
+const exampleToggle = document.querySelector<HTMLButtonElement>("#toggle-examples")!;
+const commands = exampleToggle.parentElement!;
+function showExamples(open: boolean) {
+  exampleToggle.setAttribute("aria-expanded",String(open));
+  exampleToggle.textContent = open ? "收起示例" : "新建与示例";
+}
+exampleToggle.onclick = () => showExamples(exampleToggle.getAttribute("aria-expanded") !== "true");
 function compactQueue(compact: boolean) {
   batch.parentElement!.toggleAttribute("data-compact", compact);
   queueToggle.setAttribute("aria-expanded", String(!compact));
@@ -214,6 +221,52 @@ function paintChanges() {
 }
 changeView.addEventListener("toggle", paintChanges);
 resultJump.addEventListener("click", () => panel.dataset.state === "idle" ? inspect() : focusResult());
+// One explicit snapshot per tab. Never persist document contents automatically.
+const snapshotKey = "skillsync.tab.drafts.v1";
+const resumeBar = document.querySelector<HTMLElement>("#resume-bar")!;
+const resumeTitle = document.querySelector<HTMLElement>("#resume-title")!;
+const resumeSave = document.querySelector<HTMLButtonElement>("#resume-save")!;
+const resumeOpen = document.querySelector<HTMLButtonElement>("#resume-open")!;
+const resumeForget = document.querySelector<HTMLButtonElement>("#resume-forget")!;
+let hasSnapshot = false;
+try { hasSnapshot = !!sessionStorage.getItem(snapshotKey); } catch { /* File backup remains available. */ }
+function drawResume() {
+  resumeBar.hidden = !hasSnapshot && !drafts.size;
+  resumeOpen.hidden = resumeForget.hidden = !hasSnapshot;
+  resumeSave.hidden = !drafts.size;
+  resumeSave.textContent = hasSnapshot ? "更新暂存" : "暂存进度";
+  resumeTitle.textContent = hasSnapshot ? "此标签页有一份暂存 · 手动更新" : "还有 " + drafts.size + " 份修改未下载";
+}
+function snapshot() {
+  return writeBackup(docs.length ? docs : [{name:"SKILL.md",text:original}],drafts,selected);
+}
+resumeSave.onclick = () => {
+  if (importing || !drafts.size || (hasSnapshot && !window.confirm("用当前整批文档和修改替换上次暂存？"))) return;
+  try {
+    sessionStorage.setItem(snapshotKey, snapshot());
+    hasSnapshot = true;
+    drawResume();
+    notice.textContent = "已暂存 " + (docs.length || 1) + " 份文档，刷新此页可继续。后续编辑请重新暂存。";
+  } catch { notice.textContent = "暂存失败，当前编辑仍在。请下载草稿备份。"; }
+};
+resumeOpen.onclick = () => {
+  if (importing) return;
+  try {
+    const text = sessionStorage.getItem(snapshotKey);
+    if (!text) throw Error();
+    void importFile([new File([text],"skillsync-session.json")]);
+  } catch { notice.textContent = "无法读取暂存，当前编辑已保留。"; }
+};
+resumeForget.onclick = () => {
+  if (importing || !window.confirm("清除此标签页的暂存？当前编辑不受影响。")) return;
+  try {
+    sessionStorage.removeItem(snapshotKey);
+    hasSnapshot = false;
+    drawResume();
+    notice.textContent = "已清除暂存。";
+    input.focus();
+  } catch { notice.textContent = "无法清除暂存。"; }
+};
 function updateDrafts() {
   changeView.hidden = input.value === clean;
   resultJump.dataset.result = panel.dataset.advice === "true" ? "advice" : panel.dataset.state;
@@ -228,6 +281,7 @@ function updateDrafts() {
   countLines();
   if (input.value !== clean) drafts.set(selected, input.value);
   else drafts.delete(selected);
+  drawResume();
   if (drafts.size) window.addEventListener("beforeunload", beforeLeave);
   else window.removeEventListener("beforeunload", beforeLeave);
   const tag = document.querySelector<HTMLElement>("#draft-state")!;
@@ -688,6 +742,8 @@ function loadDocument(name:string, text:string, blank = false) {
   setExpanded(false);
   previousText = undefined;
   changeView.open = false;
+  commands.toggleAttribute("data-file",docs.length > 0 || blank);
+  showExamples(false);
   filename.textContent = name;
   checked = undefined;
   forgetFix();
@@ -840,6 +896,7 @@ async function importFile(files: FileList | File[] | null, demo = false) {
     batch.parentElement!.hidden = !choices.length;
     batch.selectedIndex = selected;
     loadDocument(docs[selected]!.name, docs[selected]!.text);
+    if(narrowQueue.matches && choices.length && !demo) compactQueue(true);
     notice.textContent = demo ? "示例文件 · 点选待处理项，修正名称并补充用途。均在本机检查。" : /\.json$/i.test(first.name) ? "已恢复 "+docs.length+" 份文档。修改仍需单独下载。" : "已检查所选文件，原件未修改。";
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") return;
@@ -883,10 +940,9 @@ function downloadFile(contents: string, type: string, filename: string) {
 }
 function backupDrafts() {
   if (importing) return;
-  const sources = docs.length ? docs : [{ name: "SKILL.md", text: original }];
   try {
-    downloadFile(writeBackup(sources,drafts,selected),"application/json","skillsync-drafts.json");
-    notice.textContent = "备份包含全部文档原文和修改。下次用「选择文件」恢复，原件不会被覆盖。";
+    downloadFile(snapshot(),"application/json","skillsync-drafts.json");
+    notice.textContent = "备份包含全部文档原文和修改。下次用「打开文件或备份」恢复，原件不会被覆盖。";
   } catch (error) {
     notice.textContent = error instanceof Error ? error.message : "无法生成备份，当前编辑已保留。";
   }
