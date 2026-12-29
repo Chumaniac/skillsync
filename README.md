@@ -8,7 +8,7 @@
 
 拿到一份 AI 技能，先查它需要哪些权限、能在哪些工具里使用，再决定是否安装。SkillSync 在本机检查文件，默认不运行技能脚本。
 
-**[在线检查 SKILL.md](https://chumaniac.github.io/skillsync/)** · [下载桌面版](https://github.com/Chumaniac/skillsync/releases/tag/desktop-2026.12.29.1) · [命令行快速开始](#命令行快速开始)
+**[在线检查 SKILL.md](https://chumaniac.github.io/skillsync/)** · [下载桌面版](https://github.com/Chumaniac/skillsync/releases/tag/desktop-2026.12.30.1) · [命令行快速开始](#命令行快速开始)
 
 ## 从一份文件开始
 
@@ -26,12 +26,12 @@
 
 ## 下载
 
-桌面版 [2026.12.29.1](https://github.com/Chumaniac/skillsync/releases/tag/desktop-2026.12.29.1) · [SHA256SUMS](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.29.1/SHA256SUMS)
+桌面版 [2026.12.30.1](https://github.com/Chumaniac/skillsync/releases/tag/desktop-2026.12.30.1) · [SHA256SUMS](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.30.1/SHA256SUMS)
 
 | 版本 | 用途 | 下载 |
 | --- | --- | --- |
-| 工作台 | 检查整个技能文件夹，查看来源、声明的权限和文件变化 | [Windows x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.29.1/SkillSync-workbench-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.29.1/SkillSync-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.29.1/SkillSync-workbench-linux-x64.tar.gz) |
-| 轻量版 | 复查多份 SKILL.md 草稿的名称和用途，导出检查清单 | [Windows x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.29.1/SkillSync-offline-windows-x64.zip) · [Mac（同一压缩包）](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.29.1/SkillSync-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.29.1/SkillSync-offline-linux-x64.tar.gz) |
+| 工作台 | 检查整个技能文件夹，查看来源、声明的权限和文件变化 | [Windows x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.30.1/SkillSync-workbench-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.30.1/SkillSync-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.30.1/SkillSync-workbench-linux-x64.tar.gz) |
+| 轻量版 | 复查多份 SKILL.md 草稿的名称和用途，导出检查清单 | [Windows x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.30.1/SkillSync-offline-windows-x64.zip) · [Mac（同一压缩包）](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.30.1/SkillSync-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.30.1/SkillSync-offline-linux-x64.tar.gz) |
 
 Mac 压缩包包含「SkillSync」工作台和「SkillSync 轻量版」两个应用。工作台需 Apple 芯片和 macOS 13.5 或更高版本，采用本地签名，未经 Apple 公证。
 
