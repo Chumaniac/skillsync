@@ -1,7 +1,7 @@
 import { missingFields, suggestions } from "../src/domain/document-fields";
 import { documentLocation, parseSkillDocument, type ParseSkillDocumentResult } from "../src/domain/frontmatter";
 
-import { reviewBatch, readBackup, writeBackup, batchChecklist, byteLimit, copyName, editedMarkdown, nameSuggestion, nameIssue, nextProblem, readBatch, type DocumentState } from "./document";
+import { compareReviews, reviewBatch, readBackup, writeBackup, batchChecklist, byteLimit, copyName, editedMarkdown, nameSuggestion, nameIssue, nextProblem, readBatch, type DocumentState } from "./document";
 
 function repairInstruction(failure: Extract<ParseSkillDocumentResult, {ok: false}>): string {
   switch (failure.kind) {
@@ -66,6 +66,12 @@ const batch = document.querySelector<HTMLSelectElement>("#batch")!;
 let docs: Awaited<ReturnType<typeof readBatch>> = [];
 let selected = 0;
 let states: DocumentState[] = [];
+let initialReview: DocumentState[] = [];
+let baseline: DocumentState[] = [];
+const compareButton = document.querySelector<HTMLButtonElement>("#compare-batch")!;
+const changes = document.querySelector<HTMLElement>("#batch-changes")!;
+const deltaRows = document.querySelector<HTMLElement>("#delta-rows")!;
+const resetBaseline = document.querySelector<HTMLButtonElement>("#reset-baseline")!;
 const prevButton = document.querySelector<HTMLButtonElement>("#prev-problem")!;
 const nextButton = document.querySelector<HTMLButtonElement>("#next-problem")!;
 const summary = document.querySelector<HTMLElement>("#batch-summary")!;
@@ -299,6 +305,7 @@ function updateDrafts() {
     const result = current === "valid" ? (panel.dataset.advice === "true" ? "advice" : "valid") : current === "error" ? "error" : "idle";
     states[selected] = result;
     updateQueue();
+    if (!changes.hidden) renderComparison();
     const passed = states.filter(item => item === "valid").length;
     const failed = states.filter(item => item === "error").length;
     const advice = states.filter(item => item === "advice").length;
@@ -788,6 +795,8 @@ function canReplace() {
 function loadExample(name: string, text: string, showResult = false) {
   if (!canReplace()) return;
   importing?.abort();
+  closeComparison();
+  baseline = initialReview = [];
   docs = [];
   states = [];
   track.replaceChildren();
@@ -879,6 +888,10 @@ async function importFile(files: FileList | File[] | null, demo = false) {
     drafts.clear();
     for (const [i,text] of session.drafts) drafts.set(i,text);
     positions.clear();
+    closeComparison();
+    initialReview = session.drafts.size && results.length
+      ? reviewBatch(incoming, new Map()).map(item => item.state) : results.map(item => item.state);
+    baseline = initialReview;
     docs = incoming;
     states = results.map(item => item.state);
     problemLines = results.map(item => item.line);
@@ -950,6 +963,54 @@ function recheckBatch() {
   updateDrafts();
   return true;
 }
+function closeComparison() {
+  changes.hidden = true;
+  deltaRows.replaceChildren();
+  compareButton.setAttribute("aria-expanded","false");
+  compareButton.textContent = "对比修改前后";
+}
+function renderComparison() {
+  const labels = {improved:"改善",regressed:"退步",unchanged:"不变",pending:"待复查"};
+  const rows = compareReviews(baseline, states);
+  const count = (type:keyof typeof labels) => rows.filter(r => r.change === type).length;
+  resetBaseline.hidden = baseline === initialReview;
+  document.querySelector("#batch-delta")!.textContent =
+    (resetBaseline.hidden ? "与打开时相比" : "与上次基准相比") + " · 改善 " + count("improved") +
+    " · 退步 " + count("regressed") + " · 不变 " + count("unchanged") + " · 待复查 " + count("pending");
+  deltaRows.replaceChildren(...rows.map(row => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary";
+    button.dataset.change = row.change;
+    button.textContent = row.number+" · "+stateLabels[row.before]+" → "+stateLabels[row.after]+" · "+labels[row.change];
+    button.onclick = () => { selectDocument(row.number-1); revealIssue(); };
+    return button;
+  }));
+}
+compareButton.onclick = () => {
+  if (!changes.hidden) { closeComparison(); return; }
+  if (!recheckBatch()) return;
+  changes.hidden = false;
+  compareButton.setAttribute("aria-expanded","true");
+  compareButton.textContent = "收起对比";
+  renderComparison();
+};
+document.querySelector("#set-baseline")!.addEventListener("click", () => {
+  if (!recheckBatch()) return;
+  baseline = states.slice();
+  renderComparison();
+});
+resetBaseline.onclick = () => {
+  if (!recheckBatch()) return;
+  baseline = initialReview;
+  renderComparison();
+};
+document.querySelector("#export-delta")!.addEventListener("click", () => {
+  if (!recheckBatch()) return;
+  const rows = compareReviews(baseline, states);
+  downloadFile(JSON.stringify({format:"skillsync.review-delta/v1",rows},null,2),"application/json","skillsync-review-delta.json");
+  notice.textContent = "已按最新草稿导出匿名对比，只包含序号和检查结果。";
+});
 document.querySelector("#recheck-batch")!.addEventListener("click", () => {
   if (recheckBatch()) notice.textContent = "已复查全部 " + docs.length + " 份文档，保留了未下载的修改。";
 });

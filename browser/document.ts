@@ -150,3 +150,15 @@ export async function readBackup(file: MarkdownFile, signal?:AbortSignal) {
   catch { throw new Error("无法读取草稿备份，请检查文件。"); }
   return validateBackup(data);
 }
+
+// Compare the same in-memory batch only. Several files may all be named SKILL.md.
+export function compareReviews(before: readonly DocumentState[], current: readonly DocumentState[]) {
+  if (before.length !== current.length) throw Error("只能对比同一批文档。");
+  const rank = { valid:0, advice:1, error:2, idle:3 };
+  return current.map((after, index) => {
+    const previous = before[index]!;
+    const change = previous === "idle" || after === "idle" ? "pending" :
+      previous === after ? "unchanged" : rank[after] < rank[previous] ? "improved" : "regressed";
+    return {number:index + 1, before:previous, after, change} as const;
+  });
+}
