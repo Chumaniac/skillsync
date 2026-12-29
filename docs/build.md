@@ -13,6 +13,17 @@ npm ci
 npm run build
 ```
 
+## 单独构建轻量版
+
+打开多份 SKILL.md，修改后点「复查全部文档」。导出清单会重新检查每份草稿。需要检查文件夹或查看历史报告时，请打开同包的 SkillSync 工作台。
+
+```sh
+npm run build:browser
+python3 desktop/build_app.py --offline --output /tmp/new-offline
+```
+
+轻量版使用独立的应用标识和存储，只打包静态页面。发布时在同一份源码上分别构建两个程序，将它们放在同一个 Mac 压缩包中，解压后分别检查签名并用 `--smoke-check` 启动。
+
 ## 准备运行时
 
 先完成上面的源码编译，再组装新运行目录：
