@@ -27,7 +27,9 @@ def validate_portable_profile(config):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, default=ROOT / 'desktop/build')
-    parser.add_argument('--runtime', type=Path, help='Embed an assembled portable runtime')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--offline', action='store_true', help='Bundle the static edition in a separate window app')
+    mode.add_argument('--runtime', type=Path, help='Embed an assembled portable runtime')
     parser.add_argument('--preview', action='store_true', help='Allow an explicitly marked working-tree preview')
     args = parser.parse_args()
     if sys.platform != 'darwin':
@@ -35,6 +37,10 @@ def main():
     config = json.loads((ROOT / ('desktop/portable.json' if args.runtime else 'desktop/app.json')).read_text())
     if args.runtime:
         validate_portable_profile(config)
+    if args.offline:
+        config = {'version': 1, 'mode': 'static', 'name': config['name'] + ' 轻量版',
+                  'identifier': config['identifier'] + '.offline', 'mark': config['mark'],
+                  'port': 19315, 'assets': 'browser-dist', 'readySelector': '#recheck-batch'}
     dirty = bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip())
     if dirty and not args.preview:
         raise SystemExit('CLEAN_SOURCE_REQUIRED; use --preview only for local review')
