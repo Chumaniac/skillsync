@@ -123,3 +123,16 @@ it("rechecks every latest draft by position before exporting a batch", () => {
   expect(JSON.stringify(results)).not.toContain("private body");
   expect(docs[0]?.text).toBe(text);
 });
+
+it("compares complete batches by position, without treating unchecked drafts as improvements", async () => {
+  const {compareReviews} = await import("../../browser/document");
+  expect(compareReviews(["error","valid","advice","error","valid"],["advice","error","valid","error","idle"]))
+    .toEqual([
+      {number:1,before:"error",after:"advice",change:"improved"},
+      {number:2,before:"valid",after:"error",change:"regressed"},
+      {number:3,before:"advice",after:"valid",change:"improved"},
+      {number:4,before:"error",after:"error",change:"unchanged"},
+      {number:5,before:"valid",after:"idle",change:"pending"},
+    ]);
+  expect(()=>compareReviews(["valid"],[])).toThrow();
+});

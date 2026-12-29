@@ -372,3 +372,11 @@ details:not([open])::details-content {display:none}
   #resume-bar button {font-size:12px}
   #resume-bar button#resume-forget:hover {color:var(--on-accent)}
 }
+
+#batch-changes { grid-column:1/-1; min-width:0; padding:12px 0; border-top:1px solid var(--line); font-size:14px }
+#delta-rows { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:6px;margin-block:12px }
+#delta-rows button { min-height:44px;text-align:left;justify-content:flex-start;white-space:normal;font-size:13px }
+#delta-rows [data-change="regressed"] { border-color:var(--error-ink);color:var(--error-ink) }
+#delta-rows [data-change="improved"] { border-color:var(--accent) }
+.delta-actions { display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px }
+.batch[data-compact] #batch-changes { display:none }
