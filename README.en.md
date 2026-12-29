@@ -16,6 +16,8 @@ The default check works offline. It does not execute Skill scripts and does not 
 
 The browser editor checks the text you provide. Back up a batch to keep the originals and your edits together. For a full directory review, use the workbench or CLI. Share the counts alone when paths and filenames should stay private.
 
+Recheck the entire batch without switching documents. Checklist export checks the latest draft of each file, including files with identical names. The checklist includes filenames and status, but omits document text.
+
 Developers can start with the [TypeScript scanners](src/scanners/), [target profiles](src/profiles/) and [fixtures](fixtures/). Use Node.js 24 for development and run `npm run check` before submitting changes.
 
 ## Downloads
