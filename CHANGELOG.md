@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Recheck all drafts in place and refresh stale results automatically before exporting a browser checklist.
+
 - Back up a document batch locally and restore unfinished edits. Select a plain-text comparison summary without identifiers.
 
 - Jump to a line with Ctrl/Cmd+G in the document editor. Export counts from a completed history comparison without paths, IDs or file contents.

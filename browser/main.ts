@@ -1,7 +1,7 @@
 import { missingFields, suggestions } from "../src/domain/document-fields";
 import { documentLocation, parseSkillDocument, type ParseSkillDocumentResult } from "../src/domain/frontmatter";
 
-import { readBackup, writeBackup, batchChecklist, byteLimit, copyName, editedMarkdown, nameSuggestion, nameIssue, nextProblem, readBatch, type DocumentState } from "./document";
+import { reviewBatch, readBackup, writeBackup, batchChecklist, byteLimit, copyName, editedMarkdown, nameSuggestion, nameIssue, nextProblem, readBatch, type DocumentState } from "./document";
 
 function repairInstruction(failure: Extract<ParseSkillDocumentResult, {ok: false}>): string {
   switch (failure.kind) {
@@ -150,6 +150,9 @@ function updateQueue() {
       step.dataset.state = state;
       step.toggleAttribute("data-draft", drafts.has(index));
     }
+    const option = batch.options[index]!;
+    const labelText = (index+1)+" · "+(drafts.has(index)?"未下载 · ":"")+stateLabels[state]+" · "+docs[index]!.name;
+    if (option.text !== labelText) option.text = labelText;
     step.setAttribute("aria-pressed", String(index === selected));
     const badge = state === "error" ? "!" : state === "valid" ? "✓" : state === "advice" ? "?" : "·";
     if (step.dataset.badge !== badge) step.dataset.badge = badge;
@@ -296,15 +299,12 @@ function updateDrafts() {
     const result = current === "valid" ? (panel.dataset.advice === "true" ? "advice" : "valid") : current === "error" ? "error" : "idle";
     states[selected] = result;
     updateQueue();
-    const state = stateLabels[result];
     const passed = states.filter(item => item === "valid").length;
     const failed = states.filter(item => item === "error").length;
     const advice = states.filter(item => item === "advice").length;
     const progress = passed+" 份通过 · "+failed+" 份需修改"+(advice ? " · "+advice+" 份建议调整" : "")+" · "+(states.length-passed-failed-advice)+" 份待检查";
     if (summary.textContent !== progress) summary.textContent = progress;
     prevButton.disabled = nextButton.disabled = nextProblem(states, selected) < 0;
-    const label = (selected+1)+" · "+(drafts.has(selected)?"未下载 · ":"")+state+" · "+docs[selected]!.name;
-    if (option.text !== label) option.text = label;
   }
 }
 let checked: string | undefined;
@@ -874,22 +874,14 @@ async function importFile(files: FileList | File[] | null, demo = false) {
       notice.textContent = "已取消，当前编辑已保留。";
       return;
     }
-    const results: DocumentState[] = [];
-    const locations: (number | undefined)[] = [];
-    const choices = incoming.length === 1 ? [] : incoming.map(({name,text},i) => {
-      const result = parseSkillDocument((session.drafts.get(i) ?? text).replace(/\r\n?/g,"\n"));
-      const state = !result.ok || missingFields(result.value.frontmatter).length ? "error"
-        : suggestions(result.value.frontmatter).length ? "advice" : "valid";
-      locations.push(result.ok ? undefined : result.location?.line);
-      results.push(state);
-      return new Option((i+1) + " · " + (session.drafts.has(i) ? "未下载 · " : "") + stateLabels[state] + " · " + name, String(i));
-    });
+    const results = incoming.length === 1 ? [] : reviewBatch(incoming, session.drafts);
+    const choices = results.map((_, i) => new Option("", String(i)));
     drafts.clear();
     for (const [i,text] of session.drafts) drafts.set(i,text);
     positions.clear();
     docs = incoming;
-    states = results;
-    problemLines = locations;
+    states = results.map(item => item.state);
+    problemLines = results.map(item => item.line);
     buildQueue();
     selected = session.selected;
     batch.replaceChildren(...choices);
@@ -949,10 +941,20 @@ function backupDrafts() {
 }
 backupDraft.addEventListener("click", backupDrafts);
 document.querySelector("#backup-batch")!.addEventListener("click", backupDrafts);
-document.querySelector("#export-batch")!.addEventListener("click", () => {
-  if (docs.length < 2 || importing) return;
+function recheckBatch() {
+  if (docs.length < 2 || importing) return false;
+  const results = reviewBatch(docs, drafts);
+  states = results.map(item => item.state);
+  problemLines = results.map(item => item.line);
   check();
   updateDrafts();
+  return true;
+}
+document.querySelector("#recheck-batch")!.addEventListener("click", () => {
+  if (recheckBatch()) notice.textContent = "已复查全部 " + docs.length + " 份文档，保留了未下载的修改。";
+});
+document.querySelector("#export-batch")!.addEventListener("click", () => {
+  if (!recheckBatch()) return;
   const files = batchChecklist(docs, states, drafts);
   downloadFile(JSON.stringify({version:1, files}, null, 2), "application/json", "skillsync-checklist.json");
   notice.textContent = "已导出 " + files.length + " 份文件的检查清单。清单不含正文，修改过的文档请单独下载。";

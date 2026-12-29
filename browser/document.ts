@@ -1,3 +1,6 @@
+import { missingFields, suggestions } from "../src/domain/document-fields.js";
+import { parseSkillDocument } from "../src/domain/frontmatter.js";
+
 export const byteLimit = 24 * 1024;
 
 type MarkdownFile = Pick<File, "name" | "size" | "arrayBuffer">;
@@ -41,6 +44,19 @@ export async function readBatch(input: ArrayLike<MarkdownFile>, signal?: AbortSi
 }
 
 export type DocumentState = "advice" | "valid" | "error" | "idle";
+
+// Use the same bounded, index-based review on import and before checklist export.
+export function reviewBatch(files: readonly {text: string}[], drafts: ReadonlyMap<number, string>) {
+  return files.map(({text}, index): {state: DocumentState; line?: number} => {
+    const current = (drafts.get(index) ?? text).replace(/\r\n?/g, "\n");
+    if (current.length > byteLimit || encoder.encode(current).length > byteLimit) return {state: "error"};
+    const result = parseSkillDocument(current);
+    if (!result.ok) return {state: "error", line: result.location?.line};
+    const fields = result.value.frontmatter;
+    if (missingFields(fields).length) return {state: "error"};
+    return {state: suggestions(fields).length ? "advice" : "valid"};
+  });
+}
 
 export function nextProblem(states: readonly DocumentState[], current: number, direction: 1 | -1 = 1) {
   for (let step = 1; step < states.length; step++) {

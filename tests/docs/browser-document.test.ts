@@ -1,5 +1,5 @@
 import { it, expect, vi } from "vitest";
-import { batchChecklist, readMarkdown, readBatch, byteLimit, copyName, editedMarkdown, nextProblem, nameIssue, nameSuggestion } from "../../browser/document";
+import { reviewBatch, batchChecklist, readMarkdown, readBatch, byteLimit, copyName, editedMarkdown, nextProblem, nameIssue, nameSuggestion } from "../../browser/document";
 
 it("uses the byte limit before reading and handles multibyte text without running it", async () => {
   const text = "鱼".repeat(byteLimit / 3);
@@ -111,4 +111,15 @@ it("restores a new document whose original editor was blank",async()=>{
   const file=new File([writeBackup(docs,drafts,0)],"backup.json");
   expect(await readBackup(file)).toEqual({docs,drafts,selected:0});
   expect(()=>writeBackup(docs,new Map(),0)).toThrow();
+});
+
+it("rechecks every latest draft by position before exporting a batch", () => {
+  const text = "---\r\nname: good\r\ndescription: test\r\n---\r\nprivate body";
+  const docs = Array.from({length: 5}, () => ({name: "SKILL.md", text}));
+  const drafts = new Map([[0,""], [1,text.replace("good","Fix_Me")], [2,"---\nname: missing\n---"], [3,text + "x".repeat(byteLimit)]]);
+  const results = reviewBatch(docs, drafts);
+  expect(results.map(item => item.state)).toEqual(["error","advice","error","error","valid"]);
+  expect(results[0]?.line).toBe(1);
+  expect(JSON.stringify(results)).not.toContain("private body");
+  expect(docs[0]?.text).toBe(text);
 });
