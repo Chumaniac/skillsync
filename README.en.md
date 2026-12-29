@@ -12,7 +12,7 @@ Review an AI skill before you install it. Check the folder for declared permissi
 
 The default check works offline. It does not execute Skill scripts and does not read credentials.
 
-**[Check a SKILL.md file](https://chumaniac.github.io/skillsync/)** · [Download the desktop tools](https://github.com/Chumaniac/skillsync/releases/tag/desktop-2026.12.18.4) · [CLI release v0.4.1](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1)
+**[Check a SKILL.md file](https://chumaniac.github.io/skillsync/)** · [Download the desktop tools](https://github.com/Chumaniac/skillsync/releases/tag/desktop-2026.12.29.1) · [CLI release v0.4.1](https://github.com/Chumaniac/skillsync/releases/tag/v0.4.1)
 
 The browser editor checks the text you provide. Back up a batch to keep the originals and your edits together. For a full directory review, use the workbench or CLI. Share the counts alone when paths and filenames should stay private.
 
@@ -22,14 +22,14 @@ Developers can start with the [TypeScript scanners](src/scanners/), [target prof
 
 ## Downloads
 
-Desktop [2026.12.18.4](https://github.com/Chumaniac/skillsync/releases/tag/desktop-2026.12.18.4) · [SHA256SUMS](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SHA256SUMS)
+Desktop [2026.12.29.1](https://github.com/Chumaniac/skillsync/releases/tag/desktop-2026.12.29.1) · [SHA256SUMS](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.29.1/SHA256SUMS)
 
 | Edition | Windows x64 | Mac (Apple silicon) | Linux x64 |
 | --- | --- | --- | --- |
-| Workbench for local folders | [ZIP](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SkillSync-workbench-windows-x64.zip) | [App](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SkillSync-macos-arm64.zip) | [tar.gz](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SkillSync-workbench-linux-x64.tar.gz) |
-| Offline SKILL.md checker | [ZIP](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SkillSync-offline-windows-x64.zip) | — | [tar.gz](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.18.4/SkillSync-offline-linux-x64.tar.gz) |
+| Workbench for local folders | [ZIP](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.29.1/SkillSync-workbench-windows-x64.zip) | [App](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.29.1/SkillSync-macos-arm64.zip) | [tar.gz](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.29.1/SkillSync-workbench-linux-x64.tar.gz) |
+| Offline SKILL.md checker | [ZIP](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.29.1/SkillSync-offline-windows-x64.zip) | [Same ZIP](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.29.1/SkillSync-macos-arm64.zip) | [tar.gz](https://github.com/Chumaniac/skillsync/releases/download/desktop-2026.12.29.1/SkillSync-offline-linux-x64.tar.gz) |
 
-The Mac workbench requires Apple silicon and macOS 13.5 or later. It is locally signed and has not been notarized by Apple.
+The Mac ZIP includes the workbench and a separate offline editor for reviewing multiple drafts before exporting the checklist. The Mac workbench requires Apple silicon and macOS 13.5 or later. It is locally signed and has not been notarized by Apple.
 
 Extract the workbench and run `Start.cmd` on Windows or `./start.sh` on Linux. Keep the terminal open. To review Windows write access, open the script’s Properties → Security tab.
 
