@@ -56,7 +56,7 @@ jobs:
           set -euo pipefail
           mkdir release
           npm pack --json --ignore-scripts --pack-destination release > "$RUNNER_TEMP/package.json"
-          node scripts/check-package.mjs "$RUNNER_TEMP/package.json"
+          node scripts/check-package.mjs "$RUNNER_TEMP/package.json" --offline-pack
           npm sbom --sbom-format cyclonedx --package-lock-only --omit=dev > release/sbom.cyclonedx.json
           node --input-type=module - "$RUNNER_TEMP/package.json" <<'JS'
           import fs from 'node:fs';
