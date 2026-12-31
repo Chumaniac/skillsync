@@ -1,8 +1,8 @@
 # Multi-organization integer reconciliation
 
-Status: source candidate0.1.6, 2026-10-10. IDs and amounts are synthetic.
-This fixture is absent from GitHub0.1.4/npm0.1.0 and runs no Skill, network,
-account or payment operation. Build the current source:
+This v1 contract uses synthetic IDs and amounts. Use SkillSync source or the
+v0.4.1 GitHub CLI. The npm 0.1.0 CLI lacks the artifacts command.
+The check runs locally without executing a Skill or contacting a service.
 
 ```bash
 npm ci
@@ -39,3 +39,19 @@ Reports retain `execution: not-run` and `provenance: not-authenticated`.
 Requirements and their ownership must be reviewed separately. No identity,
 source truth, authorization or real financial integration is established.
 See [artifact rules](../../../docs/artifact-delivery.md).
+
+## Cross-check the offline copy in SkillTape
+
+Keep this contract as the source for the consumer example. After a reviewed
+change, update the plain JSON copy in SkillTape and run these commands from
+the built SkillSync checkout. Keep both projects usable offline.
+
+```bash
+pack_list="$(mktemp)"
+npm pack --dry-run --ignore-scripts --json > "$pack_list"
+node scripts/check-package.mjs "$pack_list" ../skilltape/examples/verified-tenant-delivery/fixtures/consumer-contract.json
+```
+
+The package check requires the CLI and fixture files and runs the two-tenant
+example. The integration test binds a synthetic receipt, then rejects a changed
+receipt. Neither check authenticates the producer or runs the producing Skill.
