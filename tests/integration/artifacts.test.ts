@@ -19,11 +19,11 @@ async function fixture(run: (root: string, contract: string, data: string) => Pr
   } finally { await rm(root, { recursive: true, force: true }); }
 }
 
-async function bind(bundle: string) {
+async function bind(bundle: string, paths = ["metrics.csv", "summary.json"]) {
   const receipt = { schema: "skilltape.dev/receipt/v1", status: "succeeded", run_id: "a".repeat(64), skill_hash: "b".repeat(64), steps: [] };
   const receiptBytes = Buffer.from(JSON.stringify(receipt));
   await writeFile(join(bundle, "receipt.json"), receiptBytes);
-  const files = await Promise.all(["metrics.csv", "summary.json"].map(async path => {
+  const files = await Promise.all(paths.map(async path => {
     const bytes = await readFile(join(bundle, "artifacts", path));
     return { path, bytes: bytes.length, sha256: sha(bytes) };
   }));
@@ -133,4 +133,20 @@ describe("physical artifact validation", () => {
     await program.parseAsync(["node", "skillsync", "artifacts", "--contract", contract, "--path", data, "--format", "json"]);
     expect(exitCode).toBe(1); expect(JSON.parse(output).status).toBe("failed");
   }));
+});
+
+it("binds the tenant example to a synthetic SkillTape v1 receipt and rejects a changed receipt", async () => {
+  const root = await mkdtemp(join(tmpdir(), "tenant-delivery-"));
+  const fixture = resolve("fixtures/product/tenant-reconciliation");
+  const options = { contract: join(fixture, "contract.json"), delivery: root };
+  try {
+    await cp(join(fixture, "artifacts"), join(root, "artifacts"), { recursive: true });
+    await bind(root, ["allocations.csv", "expected.csv", "summary.json"]);
+    expect(await runArtifacts(options)).toMatchObject({
+      exitCode: 0, receipt_binding: "verified", execution: "not-run", provenance: "not-authenticated",
+      reconciliations: [{ sourceKeys: 2, targetKeys: 2, valueMismatches: 0 }],
+    });
+    await writeFile(join(root, "receipt.json"), "{}");
+    expect(await runArtifacts(options)).toMatchObject({ receipt_binding: "failed", findings: [{ code: "delivery.receipt-binding" }] });
+  } finally { await rm(root, { recursive: true, force: true }); }
 });

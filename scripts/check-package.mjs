@@ -1,5 +1,7 @@
 /** Check the actual npm file list before either source CI or release publication. */
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import process from 'node:process';
 import console from 'node:console';
 import {URL} from 'node:url';
@@ -14,4 +16,28 @@ for (const file of pack.files) {
   names.add(file.path); total += file.size;
 }
 if (total > 64*1024**2) throw Error('Package byte capacity invalid');
+// Use the same offline contract in source CI, release packaging and the optional SkillTape checkout.
+const fixture = 'fixtures/product/tenant-reconciliation';
+const contract = fixture + '/contract.json';
+const cli = 'dist/cli/index.js';
+for (const file of [cli, contract, ...['allocations.csv', 'expected.csv', 'summary.json'].map(name => fixture + '/artifacts/' + name)]) {
+  if (!names.has(file)) throw Error('Package is missing a required artifact-check file: ' + file);
+}
+const root = fileURLToPath(new URL('../', import.meta.url));
+if (process.argv[3]) {
+  const partner = fs.lstatSync(process.argv[3]);
+  const canonical = fs.readFileSync(new URL('../' + contract, import.meta.url));
+  if (!partner.isFile() || partner.size !== canonical.length || !fs.readFileSync(process.argv[3]).equals(canonical)) {
+    throw Error('SkillTape contract differs from the packaged v1 fixture');
+  }
+}
+const report = JSON.parse(execFileSync(process.execPath, [cli, 'artifacts', '--contract', contract,
+  '--path', fixture + '/artifacts', '--format', 'json'], {cwd: root, encoding: 'utf8', timeout: 15000}));
+const [check] = report.reconciliations ?? [];
+if (report.schema !== 'skillsync.artifacts-report/v1' || report.exitCode !== 0 ||
+    report.execution !== 'not-run' || report.provenance !== 'not-authenticated' ||
+    report.receipt_binding !== 'not-provided' || check?.status !== 'passed' ||
+    check.sourceKeys !== 2 || check.targetKeys !== 2 || check.valueMismatches !== 0) {
+  throw Error('CLI artifact reconciliation capability check failed');
+}
 console.log(`Validated ${pack.files.length} public files for ${pack.name}@${version}`);
