@@ -36,6 +36,29 @@ function sameMetadata(left: Stats, right: Stats): boolean {
     left.size === right.size && left.mtimeMs === right.mtimeMs && left.ctimeMs === right.ctimeMs;
 }
 
+// Keep at most four outstanding filesystem operations and settle the full
+// batch before exposing a failure. The input can be a large, live Map iterator.
+async function boundedBatches<T, R>(
+  values: Iterable<T>, visit: (item: T) => Promise<R>, accept?: (item: T, value: R) => void,
+): Promise<void> {
+  const batch: T[] = [];
+  async function drain() {
+    const results = await Promise.allSettled(batch.map(visit));
+    results.forEach((result, index) => {
+      if (result.status === "rejected") throw result.reason;
+      accept?.(batch[index]!, result.value);
+    });
+  }
+  for (const item of values) {
+    batch.push(item);
+    if (batch.length === 4) {
+      await drain();
+      batch.length = 0;
+    }
+  }
+  if (batch.length) await drain();
+}
+
 class InventoryBudget {
   readonly limits: InventoryLimits;
   readonly observations = new Map<string, Stats>();
@@ -76,11 +99,11 @@ class InventoryBudget {
   }
 
   async verifyStable(): Promise<void> {
-    for (const [path, before] of this.observations) {
+    await boundedBatches(this.observations, async ([path, before]) => {
       if (!sameMetadata(before, await lstat(path))) {
         throw new InventoryInputError("inventory.changed", "Skill input changed during inspection. Retry with fixed input roots.");
       }
-    }
+    });
   }
 }
 
@@ -439,17 +462,11 @@ export async function scanInventory(
   try {
     // Bound file I/O across targets. Drain the whole batch on failure and
     // merge results in caller order so findings and shared limits stay stable.
-    const width = 4;
-    for (let start = 0; start < targets.length; start += width) {
-      const batch = targets.slice(start, start + width);
-      const results = await Promise.allSettled(batch.map((target) => scanTarget(target, options, budget)));
-      for (const [index, result] of results.entries()) {
-        if (result.status === "rejected") throw result.reason;
-        for (const skill of result.value.skills) owners.set(skill, batch[index]!.name);
-        skills.push(...result.value.skills);
-        findings.push(...result.value.findings);
-      }
-    }
+    await boundedBatches(targets, (target) => scanTarget(target, options, budget), (item, value) => {
+      for (const skill of value.skills) owners.set(skill, item.name);
+      skills.push(...value.skills);
+      findings.push(...value.findings);
+    });
     await budget.verifyStable();
   } catch (error) {
     if (error instanceof InventoryInputError) throw error;
